@@ -1,0 +1,24 @@
+---
+import type { Locale } from "../data/lang";
+const zh = Astro.props.locale === "zh";
+const route = zh ? "/webos/" : "/en/webos/";
+---
+<section class="section webos-home section-light" id="webos">
+  <div class="wrap">
+    <div class="section-head center reveal">
+      <p class="eyebrow">LG WEBOS · DEVELOPER PREVIEW</p>
+      <h2>{zh ? "LG webOS：独立测试版 IPK。" : "LG webOS: a separate platform, safely integrated."}</h2>
+      <p class="lede">{zh ? "Tigris 不会把 Android APK 伪装成 LG 安装包。LG 版采用独立 IPK、非 Root 与已有 Root 两套能力模块；自动跟随电视语言，天气卡片默认关闭。" : "A real standalone webOS IPK—not an Android APK. Separate unrooted and already-rooted capability modules, system-language UI and an opt-in weather card."}</p>
+    </div>
+    <div class="webos-tiles reveal">
+      <article class="webos-tile"><strong>{zh ? "标准 · 不需要 Root" : "Standard · No Root"}</strong><p>{zh ? "LG Developer Mode 安装普通桌面，遥控器与 Luna 接口。Home Helper 需独立安全验证，目前未启用。Quick Access 可作快捷入口。" : "Normal Developer Mode installation with remote and Luna integration. Native Home interception is not yet shipped; Quick Access remains a fallback."}</p></article>
+      <article class="webos-tile"><strong>{zh ? "高级 · 已 Root 用户" : "Advanced · Already Rooted"}</strong><p>{zh ? "只检查已有 Homebrew 权限，不自动 Root、不刷机、不改写 LG 原厂桌面。高级接管需要独立验证与可撤销能力。" : "Inspect existing Homebrew permissions only. No rooting, flashing or replacing LG Home. Advanced Home routing requires separate recovery-tested support."}</p></article>
+      <article class="webos-tile"><strong>{zh ? "天气 · 默认关闭" : "Weather · Off by default"}</strong><p>{zh ? "Open-Meteo、手动选择城市、30 分钟刷新与 6 小时离线缓存。关闭后不请求天气数据。" : "Open-Meteo, manually chosen city, 30-minute refresh and six-hour cache. No weather requests while disabled."}</p></article>
+    </div>
+    <p class="webos-caution">{zh ? "已提供 0.1.0 测试 IPK，未做 LG 实机测试，不是稳定版。普通安装不会接管 Home；请对应 LG 用户测试并反馈。" : "Prebuilt 0.1.0 test IPK available. Untested on physical LG TVs; not stable and does not intercept Home. LG users are invited to test and report results."}</p>
+    <p class="webos-link"><a href={route}>{zh ? "查看 LG webOS 完整安装指南：AI、手动、一行命令、恢复" : "Full webOS guide: AI, manual, one-line command, recovery"} <span aria-hidden="true">→</span></a></p>
+  </div>
+</section>
+<style>
+.webos-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.webos-tile{border:1px solid rgba(0,0,0,.12);border-radius:22px;padding:26px;background:#fff}.webos-tile strong{font-size:20px;color:#1d1d1f;display:block;margin-bottom:15px}.webos-tile p{font-size:15px;line-height:1.7;color:#6e6e73;margin:0}.webos-caution{margin:24px auto 14px;max-width:880px;color:#6e6e73;font-size:14px;text-align:center}.webos-link{text-align:center}.webos-link a{display:inline-block;border-radius:12px;border:1px solid rgba(0,0,0,.16);padding:12px 23px;color:#1d1d1f;font-weight:400;background:#f5f5f7}.webos-link a:hover{background:#fff}@media(max-width:750px){.webos-tiles{grid-template-columns:1fr}}
+</style>

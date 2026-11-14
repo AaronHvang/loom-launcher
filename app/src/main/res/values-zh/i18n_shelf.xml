@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="i18n_shelf_001" formatted="false">哔哩哔哩 · 热门</string>
+    <string name="i18n_shelf_002" formatted="false">斗鱼 · 正在直播</string>
+    <string name="i18n_shelf_003">%1$s · %2$s播放</string>
+    <string name="i18n_shelf_004">%1$s · %2$s · %3$s热度</string>
+    <string name="i18n_shelf_005">%1$.1f亿</string>
+    <string name="i18n_shelf_006">%1$.1f万</string>
+    <string name="i18n_shelf_007" formatted="false">极影视 · 媒体库</string>
+    <string name="i18n_shelf_008" formatted="false">QQ音乐 · 正在播放</string>
+    <string name="i18n_shelf_009" formatted="false">网页电视 · 频道</string>
+    <string name="shelf_custom_source">自定义</string>
+
+    <string name="i18n_shelf_010" formatted="false">XTune · 正在播放</string>
+    <string name="i18n_shelf_011" formatted="false">Bolt IPTV · 直播</string>
+    <string name="i18n_shelf_012" formatted="false">直播</string>
+</resources>

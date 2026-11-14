@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="i18n_shelf_001" formatted="false">Bilibili · Trending</string>
+    <string name="i18n_shelf_002" formatted="false">Douyu · Live now</string>
+    <string name="i18n_shelf_003">%1$s · %2$s views</string>
+    <string name="i18n_shelf_004">%1$s · %2$s · %3$s popularity</string>
+    <string name="i18n_shelf_005">%1$.1fM</string>
+    <string name="i18n_shelf_006">%1$.1fK</string>
+    <string name="i18n_shelf_007" formatted="false">ZSpace · Library</string>
+    <string name="i18n_shelf_008" formatted="false">QQ Music · Now Playing</string>
+    <string name="i18n_shelf_009" formatted="false">Web TV · Channels</string>
+    <string name="shelf_custom_source">Custom</string>
+
+    <string name="i18n_shelf_010" formatted="false">XTune · Now Playing</string>
+    <string name="i18n_shelf_011" formatted="false">Bolt IPTV · Live</string>
+    <string name="i18n_shelf_012" formatted="false">Live</string>
+</resources>

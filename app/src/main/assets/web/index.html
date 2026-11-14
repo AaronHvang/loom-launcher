@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Loom Launcher</title>
+<style>
+  :root {
+    --bg: #f2f2f7; --card: #fff; --label: #000; --secondary: rgba(60,60,67,.6);
+    --sep: rgba(60,60,67,.18); --segment: #fff; --tint: #007aff; --fill: rgba(118,118,128,.12); --danger: #ff3b30;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000; --card: #1c1c1e; --label: #fff; --secondary: rgba(235,235,245,.6);
+      --sep: rgba(84,84,88,.6); --segment: #636366; --tint: #0a84ff; --fill: rgba(118,118,128,.24); --danger: #ff453a;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0 auto; background: var(--bg); color: var(--label); max-width: 720px;
+    font: 17px/1.4 -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", system-ui, sans-serif;
+    padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  header { padding: 28px 4px 4px; }
+  h1 { font-size: 32px; font-weight: 700; margin: 0; }
+  header p { margin: 4px 0 0; color: var(--secondary); font-size: 15px; }
+  h2 { font-size: 13px; font-weight: 500; color: var(--secondary); margin: 28px 4px 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button, .seg button {
+    appearance: none; border: 0; font: inherit; font-size: 15px; font-weight: 500; color: var(--label);
+    background: var(--card); padding: 9px 14px; border-radius: 20px;
+  }
+  .chips button[aria-pressed="true"] { background: var(--tint); color: #fff; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 10px; background: var(--fill); }
+  .seg.three { grid-template-columns: 1fr 1fr 1fr; }
+  .seg button { background: transparent; border-radius: 8px; padding: 9px 0; }
+  .seg button[aria-pressed="true"] { background: var(--segment); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .primary {
+    display: block; width: 100%; padding: 15px; border: 0; border-radius: 14px;
+    background: var(--tint); color: #fff; font: inherit; font-weight: 600; text-align: center;
+  }
+  .primary[disabled] { opacity: .6; }
+  select, input[type=search] { padding: 12px; border: 0; border-radius: 10px; background: var(--card); color: var(--label); font: inherit; max-width: 100%; }
+  textarea {
+    width: 100%; min-height: 110px; padding: 12px; border: 0; border-radius: 12px; resize: vertical;
+    background: var(--card); color: var(--label); font: 15px/1.4 ui-monospace, Menlo, monospace;
+  }
+  .hint { color: var(--secondary); font-size: 13px; margin: 8px 4px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+  .ph { position: relative; }
+  .ph img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; background: var(--fill); }
+  .ph button {
+    position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 15px; line-height: 26px; padding: 0;
+  }
+  .empty { color: var(--secondary); font-size: 15px; padding: 4px; }
+  .grid.apps { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .app { display: flex; flex-direction: column; gap: 6px; background: var(--fill); border-radius: 12px; padding: 10px; }
+  .app img.has { width: 100%; aspect-ratio: 5 / 3; object-fit: cover; border-radius: 8px; background: var(--fill2, rgba(128,128,128,.2)); }
+  .app input[type=text] { width: 100%; box-sizing: border-box; font-size: 14px; padding: 6px 8px; border: 0; border-radius: 8px; background: rgba(128,128,128,.18); color: inherit; }
+  .app .appHide { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary); }
+  .app .reset { border: 0; border-radius: 8px; padding: 6px 8px; font-size: 13px; background: rgba(128,128,128,.2); color: inherit; cursor: pointer; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px);
+    background: rgba(30,30,30,.92); color: #fff; padding: 10px 18px; border-radius: 22px; font-size: 15px;
+    opacity: 0; transition: opacity .2s, transform .3s; pointer-events: none;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Loom Launcher</h1>
+  <p>{{DEVICE}} · <span data-i18n="subtitle">Make changes on your phone. See them instantly on your TV.</span></p>
+</header>
+
+<h2 data-i18n="wallpaper">Home Screen Wallpaper</h2>
+<div class="chips" id="backgrounds"></div>
+
+<h2 data-i18n="liveWallpaper">Video Wallpaper</h2>
+<label class="primary"><span data-i18n="uploadWallpaper">Upload a wallpaper video · up to 4K</span><input type="file" id="wallpaperFile" accept="video/*" hidden></label>
+<p class="hint" data-i18n="liveHint"></p>
+<p class="hint" id="videoProgress" aria-live="polite"></p>
+<p class="hint" id="videoHint"></p>
+<button id="deleteVideo" data-i18n="delete" hidden>Delete</button>
+
+<h2 data-i18n="wallhavenTitle">Wallhaven · image wallpapers</h2>
+<p class="hint" data-i18n="wallhavenHint"></p>
+<p><input type="search" id="wallhavenQuery" maxlength="150" data-i18n-placeholder="wallhavenQuery" aria-label="Wallhaven keywords"></p>
+<div class="chips">
+<select id="wallhavenCategories" aria-label="Wallhaven category">
+<option value="100" data-i18n="wallhavenGeneral">General</option><option value="010" data-i18n="wallhavenAnime">Anime</option><option value="001" data-i18n="wallhavenPeople">People</option><option value="111" data-i18n="wallhavenAll">All categories</option>
+</select>
+<select id="wallhavenSorting" aria-label="Wallhaven sort">
+<option value="toplist" data-i18n="wallhavenTop">Monthly top</option><option value="random" data-i18n="wallhavenRandom">Random</option><option value="date_added" data-i18n="wallhavenLatest">Latest</option>
+</select>
+<select id="wallhavenResolution" aria-label="Wallhaven minimum resolution"><option value="3840x2160">4K · 3840 × 2160</option><option value="1920x1080">1080p · 1920 × 1080</option></select>
+</div>
+<p><button class="primary" id="wallhavenSave" data-i18n="wallhavenSave">Apply Wallhaven filters</button></p>
+
+<h2 data-i18n="saver">Screen Saver</h2>
+<div class="seg" id="saver">
+  <button data-mode="photos" data-i18n="photos">Photos</button>
+  <button data-mode="aerial" data-i18n="aerial">Apple TV Aerials</button>
+</div>
+<p class="hint" data-i18n="saverHint">Aerials stream from Apple's servers (approximately 15–20 Mbps). If playback fails, the screen saver falls back to photos. It uses the wallpaper source selected above.</p>
+
+<h2 data-i18n="intro">Welcome Animation</h2>
+<div class="seg three" id="intro">
+  <button data-mode="off" data-i18n="introOff">Off</button>
+  <button data-mode="boot" data-i18n="introBoot">On startup</button>
+  <button data-mode="wake" data-i18n="introWake">On startup and wake</button>
+</div>
+<p style="margin-top:12px"><label class="primary" id="pickIntro"><span data-i18n="uploadIntro">Upload welcome video</span><input type="file" id="introFile" accept="video/*" hidden></label></p>
+<p class="hint" id="introHint"></p>
+<button class="primary" id="defaultIntro" data-i18n="downloadIntro"></button>
+<p class="hint" data-i18n="assetHint"></p>
+<div class="seg" id="introSource" style="margin-top:12px">
+  <button data-source="video" data-i18n="introVideo">Downloaded / uploaded video</button>
+  <button data-source="wordmark" data-i18n="introWordmark">Loom Launcher wordmark</button>
+</div>
+
+<h2 data-i18n="settingsBackdrop">Settings Background</h2>
+<label class="primary" id="pickBackdrop"><span data-i18n="uploadBackdrop">Upload Settings background</span><input type="file" id="backdropFile" accept="image/*" hidden></label>
+<p class="hint" id="backdropHint"></p>
+<button class="primary" id="defaultBackdrop" data-i18n="downloadBackdrop"></button>
+<p class="hint" data-i18n="assetHint"></p>
+
+<h2 id="avatar" data-i18n="avatar">Profile Picture</h2>
+<label class="primary"><span data-i18n="uploadAvatar">Upload profile picture</span><input type="file" id="avatarFile" accept="image/*" hidden></label>
+<p class="hint" data-i18n="avatarHint">Your photo is center-cropped into a square and shown as a circular avatar in the upper-right corner of the Home Screen. It takes effect when you return home.</p>
+<p class="hint" id="avatarHint"></p>
+<h2 data-i18n="settingsIcon">Settings Icon</h2>
+<label class="primary" id="pickIcon"><span data-i18n="uploadIcon">Upload Settings icon</span><input type="file" id="iconFile" accept="image/*" hidden></label>
+<p class="hint" id="iconHint"></p>
+
+<h2 data-i18n="myPhotos">My Photos</h2>
+<label class="primary" id="pick"><span data-i18n="choosePhotos">Choose photos to upload</span><input type="file" id="file" accept="image/*" multiple hidden></label>
+<p class="hint" data-i18n="uploadPhotosHint">Uploading switches the wallpaper source to My Photos. Your TV saves a copy resized to 1920 × 1080.</p>
+<div class="grid" id="mine"></div>
+
+<h2 data-i18n="customLinks">Custom Image Links</h2>
+<textarea id="links" data-i18n-placeholder="linksPlaceholder" placeholder="One URL per line, for example:"></textarea>
+<p class="hint" data-i18n="linksHint">Paste a direct image URL, a random-image endpoint, or a web page / JSON listing images. Your TV checks once per day and saves a few images per source.</p>
+<p style="margin-top:12px"><button class="primary" id="save" data-i18n="save">Save and Fetch Images</button></p>
+<div class="grid" id="custom"></div>
+
+<h2 data-i18n="appsTitle">Apps · Home Screen</h2>
+<p class="hint" data-i18n="appsHint">Rename, hide and swap the icon of any app on the TV grid. Hidden apps stay installed and can be shown again here.</p>
+<div class="grid apps" id="apps"></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="i18n.js"></script>
+<script>
+const { t, sourceLabel, apply } = window.Loom LauncherPhoneI18n;
+apply(document);
+const base = location.pathname.replace(/\/?$/, '/');
+let state = null;
+const $ = id => document.getElementById(id);
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+async function post(path, data) {
+  const r = await fetch(base + path, { method: 'POST', body: new URLSearchParams(data) });
+  if (!r.ok) throw new Error(await r.text());
+  const result = await r.json();
+  render(result);
+  return result;
+}
+
+function photos(el, source, names) {
+  el.innerHTML = '';
+  if (!names.length) { el.innerHTML = '<div class="empty">' + t('empty') + '</div>'; return; }
+  for (const n of names) {
+    const d = document.createElement('div'); d.className = 'ph';
+    const img = document.createElement('img'); img.loading = 'lazy'; img.src = base + 'thumb/' + source + '/' + n;
+    const b = document.createElement('button'); b.textContent = '✕'; b.title = t('delete');
+    b.onclick = () => post('api/delete', { source, id: n }).then(() => toast(t('deleted')));
+    d.append(img, b); el.append(d);
+  }
+}
+
+function render(s) {
+  state = s;
+  $('videoHint').textContent = s.wallpaperVideo ? t('videoSaved', (s.wallpaperVideo / 1048576).toFixed(1)) : t('videoEmpty');
+  $('deleteVideo').hidden = !s.wallpaperVideo;
+  for (const [id, key] of [['wallhavenQuery', 'query'], ['wallhavenCategories', 'categories'], ['wallhavenSorting', 'sorting'], ['wallhavenResolution', 'resolution']]) {
+    if (document.activeElement !== $(id)) $(id).value = s.wallhaven[key];
+  }
+  for (const [id, field, label] of [['defaultIntro', 'defaultIntro', 'downloadIntro'], ['defaultBackdrop', 'defaultBackdrop', 'downloadBackdrop']]) {
+    if (!$(id).disabled) $(id).textContent = s[field] ? t('assetRemove') : t(label);
+  }
+  const bg = $('backgrounds'); bg.innerHTML = '';
+  for (const o of [...s.sources, ...s.themes]) {
+    const b = document.createElement('button'); b.textContent = sourceLabel(o.id, o.label);
+    b.setAttribute('aria-pressed', s.background === o.id);
+    b.onclick = () => post('api/background', { id: o.id }).then(() => toast(t('changedTo', sourceLabel(o.id, o.label)))).catch(err => toast(err.message));
+    bg.append(b);
+  }
+  document.querySelectorAll('#saver button').forEach(b => {
+    b.setAttribute('aria-pressed', s.screensaver === b.dataset.mode);
+    b.onclick = () => post('api/screensaver', { mode: b.dataset.mode }).then(() => toast(t('saverSet', b.textContent)));
+  });
+  document.querySelectorAll('#intro button').forEach(b => {
+    b.setAttribute('aria-pressed', s.intro === b.dataset.mode);
+    b.onclick = () => post('api/intro', { mode: b.dataset.mode }).then(() => toast(t('introSet', b.textContent)));
+  });
+  document.querySelectorAll('#introSource button').forEach(b => {
+    b.setAttribute('aria-pressed', s.introSource === b.dataset.source);
+    b.onclick = () => post('api/intro/source', { source: b.dataset.source }).then(() => toast(t('introSourceSet', b.textContent)));
+  });
+  if (s.backdrop) {
+    $('backdropHint').innerHTML = t('backdropActive') + ' <a href="#" id="backdropDel">' + t('backdropDelete') + '</a>';
+    $('backdropDel').onclick = e => { e.preventDefault(); post('api/backdrop/delete', {}).then(() => toast(t('deleted'))); };
+  } else {
+    $('backdropHint').textContent = t('backdropDefault');
+  }
+  $('avatarHint').textContent = s.avatar ? t('avatarCustom') : t('avatarDefault');
+  if (s.avatar) {
+    const reset = document.createElement('button'); reset.textContent = t('avatarReset');
+    reset.onclick = () => post('api/avatar/delete', {}).then(() => toast(t('avatarResetDone')));
+    $('avatarHint').appendChild(reset);
+  }
+  if (s.icon) {
+    $('iconHint').innerHTML = t('iconActive') + ' <a href="#" id="iconDel">' + t('iconReset') + '</a>';
+    $('iconDel').onclick = e => { e.preventDefault(); post('api/icon/delete', {}).then(() => toast(t('iconResetDone'))); };
+  } else {
+    $('iconHint').textContent = t('iconDefault');
+  }
+  const hint = $('introHint');
+  if (s.introVideo) {
+    hint.innerHTML = t('introUploaded', (s.introVideo / 1048576).toFixed(1)) + ' <a href="#" id="introDel">' + t('introDelete') + '</a>';
+    $('introDel').onclick = e => { e.preventDefault(); post('api/intro/delete', {}).then(() => toast(t('introDeleted'))); };
+  } else {
+    hint.textContent = t('introDefault');
+  }
+  if (document.activeElement !== $('links')) $('links').value = s.links;
+  photos($('mine'), 'mine', s.mine);
+  photos($('custom'), 'custom', s.custom);
+  renderApps(s.apps || []);
+}
+
+function renderApps(list) {
+  const el = $('apps'); el.innerHTML = '';
+  if (!list.length) { el.innerHTML = '<div class="empty">' + t('empty') + '</div>'; return; }
+  for (const a of list) {
+    const d = document.createElement('div'); d.className = 'app';
+    const img = document.createElement('img'); img.alt = a.label;
+    if (a.icon) { img.src = base + 'app-icon/' + encodeURIComponent(a.pkg); img.classList.add('has'); }
+    const name = document.createElement('input'); name.type = 'text'; name.value = a.custom || a.label;
+    name.placeholder = a.label; name.maxLength = 40;
+    name.onchange = () => {
+      const v = name.value.trim();
+      post('api/apps/rename', { pkg: a.pkg, name: v }).then(() => toast(t('appsSaved'))).catch(err => toast(err.message));
+    };
+    const hide = document.createElement('label'); hide.className = 'appHide';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = a.hidden;
+    cb.onchange = () => post('api/apps/hide', { pkg: a.pkg, hidden: cb.checked ? '1' : '0' })
+      .then(() => toast(cb.checked ? t('appsHidden') : t('appsShown'))).catch(err => toast(err.message));
+    hide.append(cb, document.createTextNode(' ' + t('appsHide')));
+    const up = document.createElement('label'); up.className = 'primary';
+    const upSpan = document.createElement('span'); upSpan.textContent = a.icon ? t('appsChangeIcon') : t('appsIcon');
+    const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg'; f.hidden = true;
+    f.onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      upSpan.textContent = t('uploading');
+      try {
+        const fd = new FormData(); fd.append('icon', file, file.name);
+        const s = await (await fetch(base + 'api/apps/icon?pkg=' + encodeURIComponent(a.pkg), { method: 'POST', body: fd })).json();
+        render(s); toast(s.ok ? t('iconSuccess') : t('invalidImage'));
+      } catch (err) { toast(t('uploadFailed', err.message)); }
+      upSpan.textContent = a.icon ? t('appsChangeIcon') : t('appsIcon'); e.target.value = '';
+    };
+    up.append(upSpan, f);
+    d.append(img, name, hide, up);
+    if (a.icon) {
+      const reset = document.createElement('button'); reset.className = 'reset'; reset.textContent = t('appsReset');
+      reset.onclick = () => post('api/apps/icon/reset', { pkg: a.pkg }).then(() => toast(t('appsResetDone'))).catch(err => toast(err.message));
+      d.append(reset);
+    }
+    el.append(d);
+  }
+}
+
+$('deleteVideo').onclick = () => post('api/wallpaper/video/delete', {}).then(() => toast(t('deleted'))).catch(err => toast(err.message));
+$('wallpaperFile').onchange = async e => {
+  const input = e.target;
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 1073741824 || !file.size) { toast(t('videoTooLarge')); input.value = ''; return; }
+  input.disabled = true;
+  $('deleteVideo').disabled = true;
+  $('videoProgress').textContent = t('uploading');
+  try {
+    const s = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', base + 'api/wallpaper/video');
+      xhr.timeout = 1800000;
+      xhr.upload.onprogress = event => {
+        if (event.lengthComputable) $('videoProgress').textContent = t('uploading') + ' ' + Math.round(event.loaded * 100 / event.total) + '%';
+      };
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) return reject(new Error(xhr.responseText || t('offline')));
+        try { resolve(JSON.parse(xhr.responseText)); } catch (err) { reject(err); }
+      };
+      xhr.onerror = xhr.ontimeout = () => reject(new Error(t('offline')));
+      xhr.send(file);
+    });
+    render(s);
+    $('videoProgress').textContent = t('videoSuccess');
+  } catch (err) { $('videoProgress').textContent = t('uploadFailed', err.message); }
+  finally { input.disabled = false; $('deleteVideo').disabled = false; input.value = ''; }
+};
+
+for (const [id, asset, field] of [['defaultIntro', 'intro', 'defaultIntro'], ['defaultBackdrop', 'backdrop', 'defaultBackdrop']]) {
+  $(id).onclick = async () => {
+    const button = $(id);
+    button.disabled = true;
+    button.textContent = t('assetWorking');
+    try { await post('api/assets', { id: asset, action: state[field] ? 'delete' : 'download' }); toast(t('assetDone')); }
+    catch (err) { toast(err.message); }
+    finally { button.disabled = false; if (state) render(state); }
+  };
+}
+$('wallhavenSave').onclick = async () => {
+  const button = $('wallhavenSave');
+  button.disabled = true;
+  button.textContent = t('assetWorking');
+  try {
+    const result = await post('api/wallhaven', { query: $('wallhavenQuery').value, categories: $('wallhavenCategories').value, sorting: $('wallhavenSorting').value, resolution: $('wallhavenResolution').value });
+    toast(result.ok ? t('saved') : t('wallhavenFailed'));
+  } catch (err) { toast(err.message); }
+  finally { button.disabled = false; button.textContent = t('wallhavenSave'); }
+};
+
+$('file').onchange = async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  const pick = $('pick'); pick.firstChild.textContent = t('uploadingPhotos', files.length);
+  try {
+    const fd = new FormData();
+    files.forEach((f, i) => fd.append('photo' + (i || ''), f, f.name));
+    const r = await fetch(base + 'api/upload', { method: 'POST', body: fd });
+    const s = await r.json(); render(s);
+    toast(s.added ? t('uploadedPhotos', s.added) : t('invalidPhotos'));
+  } catch (err) { toast(t('uploadFailed', err.message)); }
+  pick.firstChild.textContent = t('choosePhotos'); e.target.value = '';
+};
+
+$('introFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const pick = $('pickIntro'); pick.firstChild.textContent = t('uploading');
+  try {
+    const fd = new FormData(); fd.append('video', f, f.name);
+    const r = await fetch(base + 'api/intro/upload', { method: 'POST', body: fd });
+    const s = await r.json(); render(s);
+    toast(s.ok ? t('introSuccess') : t('introBad'));
+  } catch (err) { toast(t('uploadFailed', err.message)); }
+  pick.firstChild.textContent = t('uploadIntro'); e.target.value = '';
+};
+
+$('backdropFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const fd = new FormData(); fd.append('backdrop', f, f.name);
+    const s = await (await fetch(base + 'api/backdrop/upload', { method: 'POST', body: fd })).json(); render(s);
+    toast(s.ok ? t('backdropSuccess') : t('invalidImage'));
+  } catch (err) { toast(t('uploadFailed', err.message)); }
+  e.target.value = '';
+};
+
+$('iconFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const fd = new FormData(); fd.append('icon', f, f.name);
+    const s = await (await fetch(base + 'api/icon/upload', { method: 'POST', body: fd })).json(); render(s);
+    toast(s.ok ? t('iconSuccess') : t('invalidImage'));
+  } catch (err) { toast(t('uploadFailed', err.message)); }
+  e.target.value = '';
+};
+
+$('avatarFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const fd = new FormData(); fd.append('avatar', f, f.name);
+    const s = await (await fetch(base + 'api/avatar/upload', { method: 'POST', body: fd })).json(); render(s);
+    toast(s.ok ? t('iconSuccess') : t('invalidImage'));
+  } catch (err) { toast(t('uploadFailed', err.message)); }
+  e.target.value = '';
+};
+
+$('save').onclick = async () => {
+  await post('api/links', { links: $('links').value });
+  toast(state.links ? t('saved') : t('cleared'));
+  // Pictures arrive over the next half minute or so.
+  let n = 0; const t = setInterval(async () => {
+    if (++n > 10) return clearInterval(t);
+    render(await (await fetch(base + 'api/state')).json());
+  }, 4000);
+};
+
+fetch(base + 'api/state').then(r => r.json()).then(render).catch(() => toast(t('offline')));
+</script>
+</body>
+</html>
