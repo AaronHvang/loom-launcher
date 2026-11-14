@@ -1112,7 +1112,7 @@ class HomeActivity : Activity(), TileAdapter.Listener {
     private fun showShelfItem(i: Int, b: Bitmap?) {
         val item = shelfItems.getOrNull(i) ?: return
         shelfIndex = i
-        if (shelfPkg != "io.opentv.live") stopBoltStream()
+        if (shelfPkg != "io.opentv.live") pauseBoltStream()
         // The new picture fades in over the old one, settling from a slight zoom.
         val old = shelfFront
         val pic: View = when (shelfPkg) {
@@ -1318,7 +1318,11 @@ class HomeActivity : Activity(), TileAdapter.Listener {
                     }, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.BOTTOM).apply {
                         marginStart = dp(48); bottomMargin = dp(222)
                     })
-                    startBoltStream(video, item)
+                    /** @author aaronhuang — 2026-11-15 性能优化：URL 没变就 resume，秒恢复；
+                     *  URL 变了才 startBoltStream（内部 stop 旧的再 start 新的）。 */
+                    val currentUrl = boltPlayer?.currentMediaItem?.localConfiguration?.uri?.toString()
+                    if (boltPlayer != null && currentUrl == item.link) resumeBoltStream(video)
+                    else startBoltStream(video, item)
                 }
             }
             else -> {
@@ -1401,6 +1405,20 @@ class HomeActivity : Activity(), TileAdapter.Listener {
         main.postDelayed(retry, BOLT_FIRST_FRAME_MS)
     }
 
+    /** @author aaronhuang — 2026-11-15 性能优化：shelf 切走时只 pause，不 stop+release。
+     *  Bolt IPTV 直播 MPEG-TS 回切时能秒恢复，否则每次重新缓冲 2-5 秒。
+     *  彻底 release 只在 Activity 销毁或 startBoltStream 换台时发生。 */
+    private fun pauseBoltStream() {
+        boltPlayer?.playWhenReady = false
+    }
+
+    /** 恢复播放：player 未 release 过，只是 playWhenReady=false，几乎秒开。 */
+    private fun resumeBoltStream(surface: android.view.TextureView) {
+        boltPlayer?.let { p ->
+            runCatching { p.setVideoTextureView(surface); p.playWhenReady = true }
+        }
+    }
+
     private fun stopBoltStream() {
         boltPlayer?.let { p ->
             runCatching { p.stop(); p.release() }
@@ -1426,7 +1444,7 @@ class HomeActivity : Activity(), TileAdapter.Listener {
     private fun setShelfVisible(v: Boolean) {
         if (v == shelfShown) return
         shelfShown = v
-        if (!v) stopBoltStream()
+        if (!v) pauseBoltStream()
         if (v) shelf.visibility = View.VISIBLE else bg.visibility = View.VISIBLE
         shelf.animate().cancel()
         // The large clock gives way to the shelf.

@@ -482,7 +482,9 @@ class ControlCenter(private val home: HomeActivity, private val host: FrameLayou
                     c.drawRoundRect(rect, r, r, paint)
                 }
             } else if (extremeGlass && lens != null && geometry != null) {
-                lens.draw(c, owner, geometry, 255, body(focusWash, lit, material), chromatic = true)
+                /** @author aaronhuang — 2026-11-15 性能优化：chromatic 色散只给焦点玻璃开启，
+                 *  非焦点走单 pass drawVertices，避免 saveLayer 分配。与顶层 GlassSurface 保持一致。 */
+                lens.draw(c, owner, geometry, 255, body(focusWash, lit, material), chromatic = lit > 0.5f)
             } else if (shader != null) {
                 // The blurred screen, mapped so this control shows exactly the part behind it,
                 // with the milky wash and the focus brightening folded into its colour filter.

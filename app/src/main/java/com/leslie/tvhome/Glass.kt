@@ -56,7 +56,7 @@ object LiquidGlass {
         val cornerRadius = radius.coerceIn(0f, min(w, h) / 2f)
         val zone = if (extreme) min(min(w, h) / 3.5f, 44f * renderScale).coerceAtLeast(4f * renderScale) else min(h * 0.26f, cornerRadius * 1.4f)
         val pull = zone * if (extreme) 1.1f else 0.9f
-        val blurR = if (extreme) (2f * renderScale).toInt().coerceAtLeast(1) else 7
+        val blurR = if (extreme) (2f * renderScale).toInt().coerceAtLeast(1) else (8f * renderScale).toInt().coerceAtLeast(6)
         val margin = (pull + blurR * 2 + 2).toInt()
 
         // The part of the screen around the slab, as the user sees it.
@@ -81,7 +81,9 @@ object LiquidGlass {
         val material = if (extreme)
             GlassMaterial.analyze(src, cw, ch, margin, margin, margin + w, margin + h, darkTheme = darkTheme, tintScale = tintScale)
         else GlassTone.Fallback
-        repeat(2) { boxBlur(src, cw, ch, blurR) }
+        /** @author aaronhuang — 2026-11-15 视觉优化：3 pass box blur ≈ Gaussian，非 extreme 玻璃更通透柔化，
+         *  2 pass box blur 近似高斯偏差大，在 4K 电视上玻璃像贴图层而非磨砂。 */
+        repeat(3) { boxBlur(src, cw, ch, blurR) }
 
         val out = IntArray(w * h)
         val hw = w / 2f

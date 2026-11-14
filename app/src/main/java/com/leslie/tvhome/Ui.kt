@@ -203,8 +203,10 @@ class PillButton(ctx: Context, label: String, iconRes: Int? = null, val onClick:
 }
 
 /**
- * Full-screen alert in the style of tvOS: dimmed backdrop, centred title,
+ * @author aaronhuang — Full-screen alert in the style of tvOS: dimmed backdrop, centred title,
  * message and a vertical stack of buttons. Back dismisses it.
+ * 2026-11-15 优化：show/dismiss 动画改用 Tween 自驱动帧，在 TV ANIMATOR_DURATION_SCALE=0
+ * 的固件上不再瞬切（ViewPropertyAnimator 会跳结束）。
  */
 class Sheet(private val host: FrameLayout) {
     private val ctx = host.context
@@ -231,6 +233,9 @@ class Sheet(private val host: FrameLayout) {
     }
     private var onDismiss: (() -> Unit)? = null
     private var glass: GlassSurface? = null
+    /** @author aaronhuang — 2026-11-15 性能优化：show/dismiss 动画用 Tween 自驱动帧，
+     *  绕过 TV 固件把 ANIMATOR_DURATION_SCALE=0 时 ViewPropertyAnimator 瞬切结束的问题。 */
+    private val tween = Tween()
 
     /**
      * Sampled once when the sheet opens, never on a timer: on the Amlogic/Mali-G31 TVs a software
@@ -284,7 +289,8 @@ class Sheet(private val host: FrameLayout) {
             sampleGlassScene()
         }
         host.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        root.animate().alpha(1f).setDuration(180).start()
+        /** @author aaronhuang — 2026-11-15 性能优化：改用 Tween，避免 ANIMATOR_DURATION_SCALE=0 瞬切 */
+        tween.start(180) { root.alpha = it }
         (0 until col.childCount).map { col.getChildAt(it) }.firstOrNull { it is PillButton }?.requestFocus()
         return this
     }
@@ -293,12 +299,13 @@ class Sheet(private val host: FrameLayout) {
 
     fun dismiss() {
         if (!isShowing) return
-        root.animate().alpha(0f).setDuration(140).withEndAction {
+        /** @author aaronhuang — 2026-11-15 性能优化：改用 Tween，避免 ANIMATOR_DURATION_SCALE=0 瞬切 */
+        tween.start(140, end = {
             host.removeView(root)
             glass?.close()
             glass = null
             onDismiss?.invoke()
-        }.start()
+        }) { root.alpha = 1f - it }
     }
 
     /** Back is delivered to the focused child, so buttons forward it here. */
