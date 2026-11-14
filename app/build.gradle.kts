@@ -63,6 +63,12 @@ dependencies {
     // 峰米固件 MediaPlayer prepare 偶发卡死，开机动画改用 ExoPlayer（实测稳定）；
     // Apple TV 航拍屏保也走同一个播放器，只保留一条依赖（1.11.1 已含 1.5.1 的全部能力）。
     implementation("androidx.media3:media3-exoplayer:1.11.1")
+    /** @author aaronhuang — 2026-11-15 Bug fix：补 media3-exoplayer-hls 模块。
+     *  Bolt IPTV 的 MPEG-TS 直播流 URL 被某些源误识别为 HLS（.m3u8 或带 .ts 分片），
+     *  ExoPlayer DefaultMediaSourceFactory 反射加载 HlsMediaSource.Factory 时
+     *  ClassNotFoundException → Activity 在 HomeActivity.startBoltStream 里崩溃重启，
+     *  导致用户看到黑屏 + 图标全部消失（AppRepo 随 Activity 销毁重建，缓存清空）。 */
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     // The page a phone opens from the QR code (wallpapers, uploads).
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
