@@ -28,6 +28,17 @@ import kotlin.math.sqrt
 object LiquidGlass {
 
     /**
+     * @author aaronhuang — 2026-11-15 性能优化：ThreadLocal 池化 bake/boxBlur 的临时 IntArray。
+     *  每个 worker 线程（已从单线程改为 4 核并行）持有自己的池，避免 GC 压力。
+     *  没有上限：数组只增不减，不同 size 各存一个 slot（实际 bake 尺寸集中在几个值）。
+     */
+    private val arrayPool = ThreadLocal<HashMap<Int, IntArray>>()
+    private fun pooled(size: Int): IntArray {
+        val pool = arrayPool.get() ?: HashMap<Int, IntArray>().also { arrayPool.set(it) }
+        return pool.getOrPut(size) { IntArray(size) }
+    }
+
+    /**
      * Bakes a glass slab covering [rect] (screen pixels) over [source], which the
      * screen shows centre-cropped, with [overlay] drawn on top of it in screen
      * coordinates. Inside, the picture is softly blurred and brightened; towards
@@ -75,7 +86,7 @@ object LiquidGlass {
         }
         canvas.drawBitmap(source, m, Paint(Paint.FILTER_BITMAP_FLAG))
         overlay?.let { it.setBounds(0, 0, screenW, screenH); it.draw(canvas) }
-        val src = IntArray(cw * ch)
+        val src = pooled(cw * ch)
         region.getPixels(src, 0, cw, 0, 0, cw, ch)
         region.recycle()
         val material = if (extreme)
@@ -85,7 +96,7 @@ object LiquidGlass {
          *  2 pass box blur 近似高斯偏差大，在 4K 电视上玻璃像贴图层而非磨砂。 */
         repeat(3) { boxBlur(src, cw, ch, blurR) }
 
-        val out = IntArray(w * h)
+        val out = pooled(w * h)
         val hw = w / 2f
         val hh = h / 2f
         val rimW = 2.2f
@@ -197,9 +208,10 @@ object LiquidGlass {
     private fun sample(px: IntArray, w: Int, h: Int, x: Float, y: Float): Int =
         px[y.toInt().coerceIn(0, h - 1) * w + x.toInt().coerceIn(0, w - 1)]
 
-    /** Separable box blur in place; three channels, opaque output. */
+    /** Separable box blur in place; three channels, opaque output.
+     *  @author aaronhuang — 2026-11-15 性能优化：tmp 数组改 ThreadLocal pooled，避免每次 boxBlur 都 new IntArray。 */
     fun boxBlur(px: IntArray, w: Int, h: Int, r: Int) {
-        val tmp = IntArray(px.size)
+        val tmp = pooled(px.size)
         pass(px, tmp, w, h, r, horizontal = true)
         pass(tmp, px, w, h, r, horizontal = false)
     }

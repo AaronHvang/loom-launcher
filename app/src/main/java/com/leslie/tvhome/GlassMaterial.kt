@@ -66,8 +66,13 @@ internal object GlassMaterial {
         val x1 = (r - insetX).coerceAtLeast(x0 + 1)
         val y0 = (t + insetY).coerceAtMost(b - 1)
         val y1 = (b - insetY).coerceAtLeast(y0 + 1)
-        val xs = 5
-        val ys = 3
+        /** @author aaronhuang — 2026-11-15 视觉优化：采样网格随控件大小自适应（3×2 小控件 → 7×4 大控件）。
+         *  原来固定 5×3=15 点，跨色场景（半蓝天半山）只采 15 点容易偏到某个色块，
+         *  导致 density/light 判定抖动、tint/ink 切换突兀。 */
+        val ww = x1 - x0
+        val hh = y1 - y0
+        val xs = when { ww > 200 -> 7; ww > 80 -> 5; else -> 3 }
+        val ys = when { hh > 150 -> 4; hh > 60 -> 3; else -> 2 }
         val samples = ArrayList<Int>(xs * ys)
         for (row in 0 until ys) {
             val y = y0 + ((y1 - y0 - 1) * row / max(1, ys - 1))
@@ -76,10 +81,11 @@ internal object GlassMaterial {
                 samples += pixels[y * width + x]
             }
         }
-        // Drop two darkest and two brightest points before averaging: one bright
-        // window or a black corner should not decide the whole surface's ink.
+        // Trim outliers: drop the darkest and brightest before averaging, so one
+        // bright window or a black corner cannot decide the whole surface's ink.
+        /** @author aaronhuang — 2026-11-15 视觉优化：trim 从 2 提到 3，大采样集剔除更多离群点。 */
         val order = samples.indices.sortedBy { luminance(samples[it]) }
-        val trim = if (samples.size > 6) 2 else 0
+        val trim = min(3, (samples.size / 5).coerceAtLeast(if (samples.size > 6) 2 else 0))
         val kept = order.subList(trim, samples.size - trim)
         var sum = 0f
         var sumR = 0
