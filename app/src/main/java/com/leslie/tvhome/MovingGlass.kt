@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 自写的 GPU 背光镜片（每帧可移动的玻璃纹理）。视觉理念参考
+ * kubai-liquid-glass skill，代码自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import android.graphics.*

@@ -1,3 +1,9 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 原创实现。Top Shelf 全部来源（极空间 Emby 媒体库、QQ音乐官方媒体
+ * 会话、网页电视、自研 XTune 媒体会话、自研 Bolt IPTV Provider 随机台、自定义 JSON feed）
+ * 以及播放位置/歌词解析等扩展能力，均由 aaronhuang 独立完成，非 Tigris 移植。
+ */
 package com.leslie.tvhome
 
 import android.content.Context

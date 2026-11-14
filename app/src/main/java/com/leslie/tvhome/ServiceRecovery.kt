@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 原创实现。守护服务被系统杀掉后的延迟重绑：取当前 settings 和当前
+ * user intent，避免重绑进历史残留的 stale intent。自写，非 Tigris / Aerial 移植。
+ */
 package com.leslie.tvhome
 
 /** Rebind only our service; delayed work must use current settings and current user intent. */

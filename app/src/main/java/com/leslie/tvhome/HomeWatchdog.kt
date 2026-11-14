@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 原创实现。看门狗：只按「包 + 具体 Activity 类名」精确识别原厂桌面
+ * FallbackHome，不会误伤进入系统设置等正常路径，自写，非 Tigris / Aerial 移植。
+ */
 package com.leslie.tvhome
 
 import android.app.usage.UsageStatsManager

@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 自写的液态玻璃表面组件（玻璃采样 + 着色 + 动画容器）。视觉理念参考
+ * kubai-liquid-glass skill 的少数常量，代码自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import android.graphics.*

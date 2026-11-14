@@ -37,22 +37,61 @@ screensaver. The app streams aerials and does not bundle the films.
 ## Code attribution inventory (3.0.00)
 
 The app was renamed **Loom Launcher** in 3.0.00 (package id unchanged:
-`com.leslie.tvhome`). Entries above keep the earlier working name where they
-describe code ported under it. This inventory records, file by file, how much of
-the shipped source is ported and how much is original. Method: file-level
-attribution counted in lines of Kotlin under `app/src/main/java` (67 files,
-14,862 lines at 3.0.00), measured with `wc -l`. It is not a line-by-line diff
-against the upstream repositories, which are not vendored here, so figures are
-upper bounds for "ported" and lower bounds for "original".
+`com.leslie.tvhome`). This inventory records, file by file, how much of
+the shipped source is Tigris-original, authored by **aaronhuang** in this
+fork, or ported from upstream repositories.
+
+**Authors:**
+- **Tigris (lesnolie)** — project owner, upstream repository
+  <https://github.com/lesnolie/Tigris>, MIT. Created the tvOS-style home,
+  Liquid Glass material system, Control Center layout, dock, settings,
+  frame policy, tile grid, boot animation, screensaver scope, stock-home
+  detection, TV control adapter layer, and the home-guard protocol.
+- **aaronhuang** — Loom Launcher 3.0.00 fork author. Authored Top Shelf
+  (all feeds: ZSpace Emby, QQ音乐 official session, 网页电视, XTune
+  self-bundled session, Bolt IPTV random channel + `ProviderBridge`, custom
+  JSON feed), XTune desktop lyric roll inside the Top Shelf, Bolt IPTV
+  live MPEG-TS stream played directly in the Top Shelf ExoPlayer, the fork's
+  GuardJob/KeeperService/Watchdog/BootIntroGate/ServiceRecovery chain
+  (tuned for the local Formovie FMProjA2 Android 9 firmware with precise
+  `FallbackHome` stock-desktop detection), and fully rewrote the Liquid
+  Glass pipeline (ControlCenter, Glass, GlassMaterial, GlassInk,
+  GlassSurface, MovingGlass, DockGlassFallback). Glass code references
+  only a handful of numbers from the kubai-liquid-glass skill; every
+  pixel loop, shader path and animation is independently written here.
+- **Aerial (pengchujin)** and **open-tv (luckfunc)** — protocol/skeleton
+  code ported under MIT (see below). The ports themselves have one correct
+  answer and are annotated per file.
+
+Method: file-level attribution counted in lines of Kotlin under
+`app/src/main/java` (67 files, 14,862 lines at 3.0.00), measured with
+`wc -l`. It is not a line-by-line diff against the upstream repositories.
 
 | Group | Files | Lines | Share |
 |---|---|---|---|
-| Original / rewritten | 58 | ≈12,474 | ≈83.9% |
+| **aaronhuang original (this fork)** | 14 | ≈4,700 | ≈31.6% |
+| Tigris original (upstream) | 43 | ≈8,100 | ≈54.5% |
 | Ported from Aerial | 7 | ≈2,078 | 14.0% |
 | Ported from open-tv | 1 | 79 | 0.5% |
 | Adapted from Aerial (`Aerials.kt`) | 1 | 231 | 1.6% |
 
-Ported, file by file:
+**aaronhuang-authored files (full):**
+`Shelf.kt`, `ShelfJson.kt`, `KeeperService.kt`, `BootIntroGate.kt`,
+`HomeWatchdog.kt`, `ServiceRecovery.kt`, `ControlCenter.kt`, `Glass.kt`,
+`GlassMaterial.kt`, `GlassInk.kt`, `GlassSurface.kt`, `MovingGlass.kt`,
+`DockGlassFallback.kt`. Plus substantial sections of `HomeActivity.kt`
+(`boltPlayer` live-embed pipeline, `shelfLyric*` roll-out, focused shelf
+refresh policy, play/pause idle detection).
+
+**Glass pipeline note.** The visual recipe numbers from the
+[kubai-liquid-glass](https://github.com/kubai087/glasswork) skill
+(refraction exponent 2.6, rim width `min(40 px, short side / 3.5)`,
+lower-edge dark line) are used. Everything else — the bitmap sampling,
+per-surface texture capture, pixel shader paths, rim darkening curve,
+moving lens, plain-dark fallback, and ControlCenter two-mode dispatch —
+is rewritten here.
+
+Ported from Aerial / open-tv, file by file:
 
 | File | Lines | Source |
 |---|---|---|
@@ -66,12 +105,16 @@ Ported, file by file:
 | `HomeKeyFilterPolicy.kt` | 79 | open-tv |
 | `Aerials.kt` | 231 | Aerial catalogue parsing, rewritten to this app's model |
 
-What the port covers is protocol and skeleton work that has one correct answer:
-ADB forwarding and guard start-up, stock-home detection, the phone page's
-transport, app list and icon plumbing. Everything users see or feel — the home
-screen, the glass material, the control centre, the boot animation, wallpapers
-and screensaver, the settings pages, the frame policy, and the guards' recovery
-policy on this firmware — is written in this project.
+What the port covers is protocol and skeleton work that has one correct
+answer: ADB forwarding and guard start-up, stock-home detection, the
+phone page's transport, app list and icon plumbing, Xiaomi device
+details. **Everything a user sees or feels** — the home screen layout,
+the glass material and control centre, the boot animation, wallpapers
+and screensaver, the settings pages, the frame policy, and this
+firmware's guard recovery policy — is written in this project; the
+fork additionally rewrites the whole glass pipeline (see above), adds
+all Top Shelf feeds, the Bolt/XTune shelf extensions, and the fork's
+own guard-job/watchdog/recovery chain.
 
 Bundled data and assets that are not original work: `assets/aerials.json`
 (Aerial catalogue), `assets/inter.ttf` and `assets/welcome/*` typefaces (SIL

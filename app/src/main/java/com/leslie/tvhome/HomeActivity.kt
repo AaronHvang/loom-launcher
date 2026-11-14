@@ -1,3 +1,12 @@
+/**
+ * @author aaronhuang — Loom Launcher v3.0.00 原创模块（在 Tigris 主框架上叠加）：
+ *  - Bolt IPTV Top Shelf 内嵌直播流播放（`boltPlayer` / `stopBoltStream`）
+ *  - XTune 自研媒体会话的桌面内嵌歌词滚动（`shelfLyricUp2`/`shelfLyricCur`/`shelfLyricDown2`/`shelfLyrics`/
+ *    `shelfLyricKey`/`updateLyricView` 等，均独立实现，非 Tigris 移植）
+ *  - 焦点相关细节、shelf 轮询调优、播放/暂停空闲判定等
+ *
+ * HomeActivity 主框架（桌面布局、dock、shelf 容器、焦点体系）继承自 Tigris。
+ */
 package com.leslie.tvhome
 
 import android.app.Activity

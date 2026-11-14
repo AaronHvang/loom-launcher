@@ -1,3 +1,9 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 原创实现。常驻前台通知 + 守护心跳（GuardJob 15 min 周期、persisted、
+ * 多层恢复链路），针对本固件（峰米 Formovie FMProjA2 Android 9）的守护恢复策略全部自写，
+ * 非 Tigris / Aerial 移植。
+ */
 package com.leslie.tvhome
 
 import android.app.Notification

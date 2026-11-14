@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 自写的液态玻璃墨点合成路径。视觉理念参考 kubai-liquid-glass skill，
+ * 代码自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import android.graphics.Paint

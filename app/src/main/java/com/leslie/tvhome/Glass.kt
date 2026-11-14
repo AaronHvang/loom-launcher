@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 自写的液态玻璃核心渲染路径。视觉理念参考 kubai-liquid-glass skill
+ * 的几个常量，像素循环、折射、边缘高光全部自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import android.graphics.Bitmap

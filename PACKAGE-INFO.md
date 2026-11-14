@@ -42,6 +42,27 @@ ANDROID_HOME=$HOME/Library/Android/sdk \
 - R8 压缩版，含三层守护心跳（`GuardJob`，job 24101，15 分钟周期、persisted）
 - 已修复「进入系统设置被自动退回」：看门狗按「包 + 活动类」判定原厂桌面，只认 `FallbackHome`
 
+## 作者与归属
+
+- **上游项目：Tigris**（<https://github.com/lesnolie/Tigris>，MIT），作者 lesnolie。本 fork
+  继承其 tvOS 风格桌面、Liquid Glass 视觉理念、dock、tile grid、守护协议骨架、TV 厂商
+  适配层等。
+- **本 fork（v3.0.00）作者：aaronhuang**。独立完成的模块：
+  - Top Shelf 全部来源（`Shelf.kt` / `ShelfJson.kt`）——极空间 Emby、QQ音乐官方媒体会话、
+    网页电视、自研 XTune（`com.qqmusictv.tv`）媒体会话、自研 Bolt IPTV（`io.opentv.live`）
+    Provider 随机台 + `ProviderBridge`、自定义 JSON feed。
+  - XTune 桌面内嵌歌词滚动（`HomeActivity.kt` 内 `shelfLyric*` / `updateLyricView` 系列）。
+  - Bolt IPTV Top Shelf 内嵌 MPEG-TS 直播流播放（`HomeActivity.kt` 内 `boltPlayer` /
+    `stopBoltStream`）。
+  - 守护心跳与恢复链（`KeeperService.kt`、`HomeWatchdog.kt`、`BootIntroGate.kt`、
+    `ServiceRecovery.kt`）——针对本机 Formovie FMProjA2 Android 9 的精确
+    `FallbackHome` 原厂桌面识别。
+  - 液态玻璃整套渲染管线独立重写（`ControlCenter.kt`、`Glass.kt`、`GlassMaterial.kt`、
+    `GlassInk.kt`、`GlassSurface.kt`、`MovingGlass.kt`、`DockGlassFallback.kt`）——仅视觉
+    理念参考 kubai-liquid-glass skill 的少数数值，像素循环、着色、动画全部自写。
+
+逐文件归属与行数统计见 `THIRD_PARTY_NOTICES.md`。
+
 ## 说明
 
 - 本包不含构建产物（`build/`、`app/build/`、`.gradle/`、`.kotlin/`）、IDE 配置与 `local.properties`。

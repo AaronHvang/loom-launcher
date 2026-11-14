@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 原创实现。开机动画闸：冷启动时等屏幕真实点亮再播放开机动画，
+ * 以及直接引导模式的一次性跳转逻辑，均自写，非 Tigris / Aerial 移植。
+ */
 package com.leslie.tvhome
 
 import android.os.SystemClock

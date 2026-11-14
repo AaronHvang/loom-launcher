@@ -1,3 +1,9 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 自写的 Dock 玻璃 fallback（Android 11 及更早）。视觉理念参考
+ * kubai-liquid-glass skill 的数值（refraction exponent 2.6、rim width min(40 px,
+ * short side / 3.5)、下缘暗线），像素循环全部自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import android.graphics.Bitmap

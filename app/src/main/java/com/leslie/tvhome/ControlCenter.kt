@@ -1,3 +1,10 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 对 Liquid Glass 的原创优化实现。视觉理念参考 kubai-liquid-glass
+ * skill 的几个数值（refraction exponent 2.6、rim width min(40 px, short side / 3.5)），
+ * 但玻璃面板采样/模糊/着色/动画、ControlCenter 两档外观（liquid-glass 与 plain-dark）、
+ * 滑条与自绘图标等全部自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import android.content.ComponentName

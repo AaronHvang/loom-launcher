@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 原创实现。自定义 Top Shelf feed 的 JSON schema、校验、TTL 和限长，
+ * 纯 Kotlin 无 Android 依赖，非 Tigris 移植。
+ */
 package com.leslie.tvhome
 
 import org.json.JSONArray

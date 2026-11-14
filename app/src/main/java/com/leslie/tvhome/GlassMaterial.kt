@@ -1,3 +1,8 @@
+/**
+ * @author aaronhuang
+ * Loom Launcher v3.0.00 自写的液态玻璃材质（色阶、折射、高光参数）。参考 kubai-liquid-glass
+ * skill 的少数常量，全部代码自写，非 Tigris 直接移植。
+ */
 package com.leslie.tvhome
 
 import kotlin.math.abs
