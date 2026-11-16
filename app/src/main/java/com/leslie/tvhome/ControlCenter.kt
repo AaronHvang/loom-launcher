@@ -1251,6 +1251,7 @@ class ControlCenter(private val home: HomeActivity, private val host: FrameLayou
             io.execute { tv.setInput(i) }
         }
         sheet.button(I18n.text(R.string.i18n_controlcenter_022)) { openFengmiSelector() }
+        sheet.button("固定到桌面（添加为卡片）") { pinInputs() }
         sheet.button(I18n.text(R.string.i18n_controlcenter_023)) {}
         home.showSheet(sheet)
     }

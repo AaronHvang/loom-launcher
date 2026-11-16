@@ -1380,6 +1380,7 @@ class HomeActivity : Activity(), TileAdapter.Listener {
      * Plays one Bolt IPTV channel in the top shelf. The stream is MPEG-TS over HTTP (udpxy style),
      * so the progressive source with the TS extractor is enough; HLS is not involved.
      */
+
     private fun startBoltStream(surface: android.view.TextureView, item: Shelf.Item) {
         stopBoltStream()
         val url = item.link

@@ -18,7 +18,7 @@ internal class Welcome(
 ) : FrameLayout(context), Choreographer.FrameCallback {
     companion object {
         const val EXTRA_PREVIEW = "com.leslie.tvhome.WELCOME_PREVIEW"
-        private const val END_MS = 5_600L
+        private const val END_MS = 2_750L
     }
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -48,8 +48,8 @@ internal class Welcome(
         setBackgroundColor(0xff3687ce.toInt())
         translationZ = context.dp(402).toFloat()
         isFocusable = true
-        // While writing, one confirmation finishes the ink; another confirmation continues.
-        contentDescription = I18n.text(R.string.welcome_writing)
+        // 常驻引导：动画约 2.6 秒结束后画面保持，直到用户按确认键或返回键。
+        contentDescription = I18n.text(R.string.welcome_intro)
         addView(artwork, LayoutParams(-1, -1))
         addView(next, LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
             bottomMargin = (context.resources.displayMetrics.heightPixels * .105f).toInt()
@@ -97,8 +97,8 @@ internal class Welcome(
     }
 
     private fun render(time: Long) {
-        artwork.progress = ((time - 300) / 4_300f).coerceIn(0f, 1f)
-        val hint = ((time - 4_950) / 650f).coerceIn(0f, 1f)
+        artwork.progress = ((time - 300) / 1_300f).coerceIn(0f, 1f)
+        val hint = ((time - 2_100) / 650f).coerceIn(0f, 1f)
         if (hint > 0f && !ready) {
             ready = true
             contentDescription = null
@@ -113,23 +113,14 @@ internal class Welcome(
     fun key(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_UP || event.isCanceled) return true
         when (event.keyCode) {
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
-                if (ready) complete() else finishWriting()
-            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> complete()
             KeyEvent.KEYCODE_BACK -> { close(); onCancel() }
         }
         return true
     }
 
-    private fun finishWriting() {
-        elapsed = END_MS
-        startTime = 0L
-        Choreographer.getInstance().removeFrameCallback(this)
-        render(END_MS)
-    }
-
     private fun complete() {
-        if (closed || !ready) return
+        if (closed) return
         close()
         onContinue()
     }
