@@ -8,11 +8,9 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
-import org.json.JSONObject
 import java.util.concurrent.Executors
-import kotlin.math.min
 
-/** First-use welcome. Offline vector ink on a cached sky; no video decoder or network. */
+/** 首次使用引导。纯本地绘制的蓝天与品牌字，不依赖视频解码或网络。 */
 internal class Welcome(
     context: Context,
     private val onContinue: () -> Unit,
@@ -57,10 +55,10 @@ internal class Welcome(
             bottomMargin = (context.resources.displayMetrics.heightPixels * .105f).toInt()
         })
         worker.execute {
-            val result = runCatching { SkyLogo.load(context) }.getOrNull()
+            val result = runCatching { SkyLogo.load() }.getOrNull()
             post {
                 if (!closed) {
-                    artwork.assets = result
+                    artwork.sky = result
                     loaded = true
                     if (active) schedule()
                 }
@@ -147,109 +145,63 @@ internal class Welcome(
 
     override fun onDetachedFromWindow() { close(); super.onDetachedFromWindow() }
 
-    /** Reuses the approved logo's outlines, revealed by actual centreline strokes in writing order. */
+    /**
+     * 首次使用引导的品牌字：整词淡入，不再逐笔书写。
+     *
+     * @author aaronhuang — 2026-11-16
+     */
     private class SkyLogo(context: Context) : View(context) {
-        data class Stroke(val measure: PathMeasure, val width: Float, val start: Float) {
-            val length = measure.length
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            color = Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = runCatching { Typeface.createFromAsset(context.assets, "welcome/Pacifico.ttf") }
+                .getOrDefault(Typeface.create("cursive", Typeface.NORMAL))
         }
-        data class Letter(val x: Float, val outline: Path, val strokes: List<Stroke>)
-        data class Assets(val sky: Bitmap, val letters: List<Letter>, val length: Float)
-        var assets: Assets? = null
+        private val frame = RectF()
+        private var laidOutFor = 0
+        private var baseline = 0f
+
+        var sky: Bitmap? = null
             set(value) { field = value; invalidate() }
         var progress = 0f
             set(value) { field = value; invalidate() }
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
-        }
-        private val segment = Path()
-        private val bounds = RectF()
 
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            laidOutFor = 0
+        }
+
         override fun onDraw(canvas: Canvas) {
-            val data = assets
-            if (data == null) {
-                // Still usable if the asset fails: do not leave a permanently covered Home screen.
-                if (progress > 0f) {
-                    paint.style = Paint.Style.FILL
-                    paint.textSize = width * .09f
-                    paint.typeface = Typeface.create("cursive", Typeface.NORMAL)
-                    paint.textAlign = Paint.Align.CENTER
-                    canvas.drawText("Loom", width * .5f, height * .53f, paint)
-                }
-                return
+            val art = sky
+            if (art != null) {
+                frame.set(0f, 0f, width.toFloat(), height.toFloat())
+                canvas.drawBitmap(art, null, frame, paint)
             }
-            bounds.set(0f, 0f, width.toFloat(), height.toFloat())
-            canvas.drawBitmap(data.sky, null, bounds, paint)
-            val sceneScale = width * .43f / 1024
-            val unit = sceneScale * .3f
-            val left = width * .5f - width * .43f / 2 + (1024 - 2550 * .3f) / 2 * sceneScale
-            val baseline = height * .5f + (315 - 256) * sceneScale
-            val distance = progress * data.length
-            for (letter in data.letters) {
-                val saved = canvas.save()
-                canvas.translate(left + letter.x * unit, baseline)
-                canvas.scale(unit, -unit)
-                val last = letter.strokes.last()
-                if (distance >= last.start + last.length) {
-                    paint.style = Paint.Style.FILL
-                    canvas.drawPath(letter.outline, paint)
-                } else {
-                    canvas.clipPath(letter.outline)
-                    paint.style = Paint.Style.STROKE
-                    for (stroke in letter.strokes) {
-                        val length = min(stroke.length, distance - stroke.start)
-                        if (length <= 0) continue
-                        segment.rewind()
-                        stroke.measure.getSegment(0f, length, segment, true)
-                        // Keep the first dot segment visible on older hardware renderers.
-                        segment.rLineTo(0f, 0f)
-                        paint.strokeWidth = stroke.width
-                        canvas.drawPath(segment, paint)
-                    }
-                }
-                canvas.restoreToCount(saved)
-            }
+            // 开头约 1.3 秒淡入，之后保持到用户确认
+            val alpha = (progress / .3f).coerceIn(0f, 1f)
+            if (alpha <= 0f) return
+            if (laidOutFor != width) layOut()
+            paint.alpha = (alpha * 255).toInt()
+            canvas.drawText(WORDMARK, width * .5f, baseline, paint)
+            paint.alpha = 255
+        }
+
+        private fun layOut() {
+            laidOutFor = width
+            paint.textSize = 100f
+            val measured = paint.measureText(WORDMARK)
+            if (measured <= 0f) return
+            paint.textSize = width * .34f / measured * 100f
+            baseline = height * .5f - (paint.ascent() + paint.descent()) / 2f
         }
 
         companion object {
-            fun load(context: Context): Assets {
-                val json = context.assets.open("welcome/wordmark.json").bufferedReader().use { JSONObject(it.readText()) }
-                var distance = 0f
-                val letters = json.getJSONArray("letters")
-                val result = (0 until letters.length()).map { index ->
-                    val item = letters.getJSONObject(index)
-                    val paths = item.getJSONArray("strokes")
-                    val strokes = (0 until paths.length()).map { i ->
-                        val stroke = paths.getJSONObject(i)
-                        Stroke(PathMeasure(path(stroke.getString("path")), false), stroke.getDouble("width").toFloat(), distance).also {
-                            distance += it.length + 100
-                        }
-                    }
-                    Letter(item.getDouble("x").toFloat(), path(item.getString("path")), strokes)
-                }
-                return Assets(sky(), result, distance)
-            }
+            /** 引导画面写入的品牌名。 */
+            const val WORDMARK = "Loom"
 
-            /** This small asset uses only absolute M/L/Q/C/Z commands and implicit line segments. */
-            private fun path(source: String): Path {
-                val tokens = Regex("[MLQCZ]|[-+]?(?:\\d*\\.\\d+|\\d+)").findAll(source).map { it.value }.toList()
-                val path = Path()
-                var i = 0
-                var command = 'M'
-                fun number() = tokens[i++].toFloat()
-                while (i < tokens.size) {
-                    if (tokens[i][0].isLetter()) command = tokens[i++][0]
-                    when (command) {
-                        'M' -> { path.moveTo(number(), number()); command = 'L' }
-                        'L' -> path.lineTo(number(), number())
-                        'Q' -> path.quadTo(number(), number(), number(), number())
-                        'C' -> path.cubicTo(number(), number(), number(), number(), number(), number())
-                        'Z' -> path.close()
-                    }
-                }
-                return path
-            }
+            fun load(): Bitmap? = runCatching { sky() }.getOrNull()
 
             /** Soft white cloud banks on the same blue sky as the approved first variant. */
             private fun sky(): Bitmap {
