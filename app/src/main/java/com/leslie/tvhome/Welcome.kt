@@ -8,7 +8,9 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
+import org.json.JSONObject
 import java.util.concurrent.Executors
+import kotlin.math.min
 
 /** First-use welcome. Offline vector ink on a cached sky; no video decoder or network. */
 internal class Welcome(
@@ -55,10 +57,10 @@ internal class Welcome(
             bottomMargin = (context.resources.displayMetrics.heightPixels * .105f).toInt()
         })
         worker.execute {
-            val result = SkyLogo.load()
+            val result = runCatching { SkyLogo.load(context) }.getOrNull()
             post {
                 if (!closed) {
-                    artwork.sky = result
+                    artwork.assets = result
                     loaded = true
                     if (active) schedule()
                 }
@@ -145,95 +147,109 @@ internal class Welcome(
 
     override fun onDetachedFromWindow() { close(); super.onDetachedFromWindow() }
 
-    /**
-     * 首次使用引导的标题动画：{{WORDMARK}} 由内置 Inter 字形逐字擦除写出。
-     *
-     * @author aaronhuang — 2026-11-16
-     * 原实现读取 assets/welcome/wordmark.json 里写死的 Tigris 字母轮廓，改名只能重做资源；
-     * 现在改为运行时用应用自带字体取字形轮廓，显示的文字与 [WORDMARK] 一致。
-     */
+    /** Reuses the approved logo's outlines, revealed by actual centreline strokes in writing order. */
     private class SkyLogo(context: Context) : View(context) {
-        private data class Glyph(val path: Path, val left: Float, val right: Float, val start: Float, val length: Float)
-
-        private val ink = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            color = Color.WHITE
-            typeface = Fonts.inter(context, 600)
-            textAlign = Paint.Align.LEFT
+        data class Stroke(val measure: PathMeasure, val width: Float, val start: Float) {
+            val length = measure.length
         }
-        private val frame = RectF()
-        private var glyphs: List<Glyph> = emptyList()
-        private var laidOutFor = 0
-        private var total = 0f
-
-        var sky: Bitmap? = null
+        data class Letter(val x: Float, val outline: Path, val strokes: List<Stroke>)
+        data class Assets(val sky: Bitmap, val letters: List<Letter>, val length: Float)
+        var assets: Assets? = null
             set(value) { field = value; invalidate() }
         var progress = 0f
             set(value) { field = value; invalidate() }
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            color = Color.WHITE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
+        }
+        private val segment = Path()
+        private val bounds = RectF()
 
         init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
 
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w, h, oldw, oldh)
-            glyphs = emptyList()
-            laidOutFor = 0
-        }
-
         override fun onDraw(canvas: Canvas) {
-            val art = sky
-            if (art != null) {
-                frame.set(0f, 0f, width.toFloat(), height.toFloat())
-                canvas.drawBitmap(art, null, frame, ink)
-            }
-            if (progress <= 0f || width <= 0) return
-            if (glyphs.isEmpty() || laidOutFor != width) layOut()
-            if (glyphs.isEmpty()) return
-            val distance = progress * total
-            for (glyph in glyphs) {
-                val drawn = distance - glyph.start
-                if (drawn <= 0f) continue
-                val saved = canvas.save()
-                if (drawn < glyph.length) {
-                    val edge = glyph.left + (glyph.right - glyph.left) * (drawn / glyph.length)
-                    canvas.clipRect(glyph.left, 0f, edge, height.toFloat())
+            val data = assets
+            if (data == null) {
+                // Still usable if the asset fails: do not leave a permanently covered Home screen.
+                if (progress > 0f) {
+                    paint.style = Paint.Style.FILL
+                    paint.textSize = width * .09f
+                    paint.typeface = Typeface.create("cursive", Typeface.NORMAL)
+                    paint.textAlign = Paint.Align.CENTER
+                    canvas.drawText("Loom", width * .5f, height * .53f, paint)
                 }
-                canvas.drawPath(glyph.path, ink)
+                return
+            }
+            bounds.set(0f, 0f, width.toFloat(), height.toFloat())
+            canvas.drawBitmap(data.sky, null, bounds, paint)
+            val sceneScale = width * .43f / 1024
+            val unit = sceneScale * .3f
+            val left = width * .5f - width * .43f / 2 + (1024 - 2550 * .3f) / 2 * sceneScale
+            val baseline = height * .5f + (315 - 256) * sceneScale
+            val distance = progress * data.length
+            for (letter in data.letters) {
+                val saved = canvas.save()
+                canvas.translate(left + letter.x * unit, baseline)
+                canvas.scale(unit, -unit)
+                val last = letter.strokes.last()
+                if (distance >= last.start + last.length) {
+                    paint.style = Paint.Style.FILL
+                    canvas.drawPath(letter.outline, paint)
+                } else {
+                    canvas.clipPath(letter.outline)
+                    paint.style = Paint.Style.STROKE
+                    for (stroke in letter.strokes) {
+                        val length = min(stroke.length, distance - stroke.start)
+                        if (length <= 0) continue
+                        segment.rewind()
+                        stroke.measure.getSegment(0f, length, segment, true)
+                        // Keep the first dot segment visible on older hardware renderers.
+                        segment.rLineTo(0f, 0f)
+                        paint.strokeWidth = stroke.width
+                        canvas.drawPath(segment, paint)
+                    }
+                }
                 canvas.restoreToCount(saved)
             }
         }
 
-        /** 逐字排布，让每个字都有自己的揭示区间；空格只推进游标。 */
-        private fun layOut() {
-            laidOutFor = width
-            val probe = Paint(ink).apply { textSize = 100f }
-            val reference = probe.measureText(WORDMARK)
-            if (reference <= 0f) return
-            ink.textSize = width * .62f / reference * 100f
-            val baseline = height * .5f - (ink.ascent() + ink.descent()) / 2f
-            var pen = (width - ink.measureText(WORDMARK)) / 2f
-            var cursor = 0f
-            val result = ArrayList<Glyph>(WORDMARK.length)
-            for (index in WORDMARK.indices) {
-                if (WORDMARK[index] != ' ') {
-                    val path = Path()
-                    ink.getTextPath(WORDMARK, index, index + 1, pen, baseline, path)
-                    val box = RectF()
-                    path.computeBounds(box, true)
-                    if (box.width() > 0f) {
-                        result += Glyph(path, box.left, box.right, cursor, box.width())
-                        cursor += box.width() + ink.textSize * .06f
+        companion object {
+            fun load(context: Context): Assets {
+                val json = context.assets.open("welcome/wordmark.json").bufferedReader().use { JSONObject(it.readText()) }
+                var distance = 0f
+                val letters = json.getJSONArray("letters")
+                val result = (0 until letters.length()).map { index ->
+                    val item = letters.getJSONObject(index)
+                    val paths = item.getJSONArray("strokes")
+                    val strokes = (0 until paths.length()).map { i ->
+                        val stroke = paths.getJSONObject(i)
+                        Stroke(PathMeasure(path(stroke.getString("path")), false), stroke.getDouble("width").toFloat(), distance).also {
+                            distance += it.length + 100
+                        }
+                    }
+                    Letter(item.getDouble("x").toFloat(), path(item.getString("path")), strokes)
+                }
+                return Assets(sky(), result, distance)
+            }
+
+            /** This small asset uses only absolute M/L/Q/C/Z commands and implicit line segments. */
+            private fun path(source: String): Path {
+                val tokens = Regex("[MLQCZ]|[-+]?(?:\\d*\\.\\d+|\\d+)").findAll(source).map { it.value }.toList()
+                val path = Path()
+                var i = 0
+                var command = 'M'
+                fun number() = tokens[i++].toFloat()
+                while (i < tokens.size) {
+                    if (tokens[i][0].isLetter()) command = tokens[i++][0]
+                    when (command) {
+                        'M' -> { path.moveTo(number(), number()); command = 'L' }
+                        'L' -> path.lineTo(number(), number())
+                        'Q' -> path.quadTo(number(), number(), number(), number())
+                        'C' -> path.cubicTo(number(), number(), number(), number(), number(), number())
+                        'Z' -> path.close()
                     }
                 }
-                pen += ink.measureText(WORDMARK, index, index + 1)
+                return path
             }
-            glyphs = result
-            total = cursor
-        }
-
-        companion object {
-            /** 引导画面写入的品牌名。 */
-            const val WORDMARK = "Loom"
-
-            fun load(): Bitmap? = runCatching { sky() }.getOrNull()
 
             /** Soft white cloud banks on the same blue sky as the approved first variant. */
             private fun sky(): Bitmap {
