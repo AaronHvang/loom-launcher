@@ -232,10 +232,14 @@ class AppRepo(private val ctx: Context) {
         return bmp
     }
 
-    /** Drops the cached tile of [pkg] (it was updated or removed), or of every app. */
+    /** Drops the cached tile of [pkg] (it was updated or removed), or of every app.
+     *  @author aaronhuang — 2026-12-06：分隔符 @ 天然构成精确边界，前缀 + 边界字符双重判断，
+     *  不创建中间对象，比 indexOf + substring 更高效。 */
     fun invalidate(pkg: String? = null) {
         if (pkg == null) { tiles.evictAll(); return }
-        tiles.snapshot().keys.filter { it.startsWith("$pkg@") }.forEach { tiles.remove(it) }
+        tiles.snapshot().keys
+            .filter { key -> key.startsWith(pkg) && key.getOrNull(pkg.length) == '@' }
+            .forEach { tiles.remove(it) }
     }
 
     /**

@@ -442,6 +442,11 @@ class HomeActivity : Activity(), TileAdapter.Listener {
             addAction(Intent.ACTION_SCREEN_OFF)
         })
         KeeperService.start(this)
+        // Debug: adb shell am start -n com.leslie.tvhome/.HomeActivity --es debug_shelf <pkg>
+        // Forces Top Shelf to show the source for that built-in package without a real focus event.
+        intent.getStringExtra("debug_shelf")?.let { pkg ->
+            main.postDelayed({ showShelf(pkg) }, 1500)
+        }
         if (!prefs.adbAuthorized && welcome == null) main.postDelayed({ askAdbAuthorization() }, if (intro != null) 8000L else 1500L)
     }
 

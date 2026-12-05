@@ -59,20 +59,31 @@ object Shelf {
         "io.opentv.live" to "bolt",
     )
 
-    /** (token, userId, fetchedAt); the media-library credential is a dedicated non-admin account. */
+    /** (token, userId, fetchedAt); the media-library credential is a dedicated non-admin account.
+     *  @author aaronhuang — 2026-12-06 修复：多线程 auth 时可能读到过期值，加 @Volatile。
+     *  @author aaronhuang — 2026-12-06 二次修复：@Volatile 只保证可见性不保证原子性，多线程并发 focus zspace 时
+     *  会同时发 auth 请求。auth 过程用 synchronized(zAuthLock) 包裹。 */
+    @Volatile
     private var zAuth: Triple<String, String, Long>? = null
+    private val zAuthLock = Any()
 
     private data class Cached(val at: Long, val name: String, val items: List<Item>)
 
-    private val sources get() = builtInPackages.mapValues { (_, kind) ->
-        when (kind) {
-            "bilibili" -> Source(I18n.text(R.string.i18n_shelf_001), ::bilibili)
-            "douyu" -> Source(I18n.text(R.string.i18n_shelf_002), ::douyu)
-            "zspace" -> Source(I18n.text(R.string.i18n_shelf_007), ::zspace)
-            "qqmusic" -> Source(I18n.text(R.string.i18n_shelf_008), { mediaNowPlaying("com.tencent.qqmusictv") })
-            "xtune" -> Source(I18n.text(R.string.i18n_shelf_010), { mediaNowPlaying("com.qqmusictv.tv") })
-            "bolt" -> Source(I18n.text(R.string.i18n_shelf_011), ::bolt)
-            else -> Source(I18n.text(R.string.i18n_shelf_009), ::xiaoChannels)
+    /**
+     *  @author aaronhuang — 2026-12-06 优化：原实现是 getter，每次访问都重建 Map，focus 切换频繁时产生不必要 GC。
+     *  改成 lazy val 一次性构建。
+     */
+    private val sources: Map<String, Source> by lazy {
+        builtInPackages.mapValues { (_, kind) ->
+            when (kind) {
+                "bilibili" -> Source(I18n.text(R.string.i18n_shelf_001), ::bilibili)
+                "douyu" -> Source(I18n.text(R.string.i18n_shelf_002), ::douyu)
+                "zspace" -> Source(I18n.text(R.string.i18n_shelf_007), ::zspace)
+                "qqmusic" -> Source(I18n.text(R.string.i18n_shelf_008), { mediaNowPlaying("com.tencent.qqmusictv") })
+                "xtune" -> Source(I18n.text(R.string.i18n_shelf_010), { mediaNowPlaying("com.qqmusictv.tv") })
+                "bolt" -> Source(I18n.text(R.string.i18n_shelf_011), ::bolt)
+                else -> Source(I18n.text(R.string.i18n_shelf_009), ::xiaoChannels)
+            }
         }
     }
     private val cache = HashMap<String, Cached>()
@@ -402,26 +413,31 @@ object Shelf {
             }
     }
 
-    /** ZSpace (极空间) media library: Emby-compatible API on port 8021, dedicated media-library account. */
+    /** ZSpace (极空间) media library: Emby-compatible API on port 8021, dedicated media-library account.
+     *  @author aaronhuang — 2026-12-06 修复：host 为空时直接返回；auth 过程用 synchronized 包裹避免并发请求。 */
     private fun zspace(): List<Item> {
         val c = ctx ?: return emptyList()
         val p = Prefs(c)
-        val host = p.zspaceHost
-        if (p.zspaceUser.isEmpty()) return emptyList()
-        val auth = zAuth?.takeIf { System.currentTimeMillis() - it.third < 6 * 3600_000L }
-            ?: run {
-                val body = JSONObject().put("Username", p.zspaceUser).put("Pw", p.zspacePass).toString()
-                val o = JSONObject(post("http://$host:8021/Users/AuthenticateByName", body,
-                    mapOf("X-Emby-Authorization" to
-                        "MediaBrowser Client=\"Tigris\", Device=\"TV\", DeviceId=\"tigris-shelf\", Version=\"1.0\"")).decodeToString())
-                val t = o.optString("AccessToken")
-                val uid = o.optJSONObject("User")?.optString("Id")
-                if (t.isEmpty() || uid.isNullOrEmpty()) {
-                    Log.i("Shelf", "zspace auth failed uid=${uid ?: ""} tokenLen=${t.length} body=${o.toString().take(160)}")
-                    return emptyList()
+        val host = p.zspaceHost.trim()
+        if (host.isEmpty() || p.zspaceUser.isEmpty()) return emptyList()
+        val now = System.currentTimeMillis()
+        val auth = zAuth?.takeIf { now - it.third < 6 * 3600_000L }
+            ?: synchronized(zAuthLock) {
+                // Double-check after acquiring lock: another thread may have just auth'd.
+                zAuth?.takeIf { System.currentTimeMillis() - it.third < 6 * 3600_000L } ?: run {
+                    val body = JSONObject().put("Username", p.zspaceUser).put("Pw", p.zspacePass).toString()
+                    val o = JSONObject(post("http://$host:8021/Users/AuthenticateByName", body,
+                        mapOf("X-Emby-Authorization" to
+                            "MediaBrowser Client=\"Tigris\", Device=\"TV\", DeviceId=\"tigris-shelf\", Version=\"1.0\"")).decodeToString())
+                    val t = o.optString("AccessToken")
+                    val uid = o.optJSONObject("User")?.optString("Id")
+                    if (t.isEmpty() || uid.isNullOrEmpty()) {
+                        Log.i("Shelf", "zspace auth failed uid=${uid ?: ""} tokenLen=${t.length} body=${o.toString().take(160)}")
+                        return@synchronized null
+                    }
+                    Triple(t, uid, System.currentTimeMillis()).also { zAuth = it }
                 }
-                Triple(t, uid, System.currentTimeMillis()).also { zAuth = it }
-            }
+            } ?: return emptyList()
         val (token, userId) = auth.first to auth.second
         val url = "http://$host:8021/Users/$userId/Items?Recursive=true" +
             "&IncludeItemTypes=Movie,Series&Limit=12&SortBy=DateCreated&SortOrder=Descending" +
