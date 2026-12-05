@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Long press an app tile → replace its artwork with a picture uploaded from the phone page. -->
+    <string name="icon_change">Change icon</string>
+    <string name="icon_restore">Restore default icon</string>
+    <string name="icon_scan_hint">Scan the code with your phone, then upload a picture for “%1$s” under “App icons”.</string>
+</resources>

@@ -96,12 +96,15 @@ object Shelf {
         shownName[pkg] ?: sources[pkg]?.name ?: ""
     }
 
-    /** Items for [pkg], cached for a while; empty if the app has no shelf or the network failed. */
-    fun items(pkg: String, custom: Custom? = null): List<Item> {
+    /** Items for [pkg], cached for a while; empty if the app has no shelf or the network failed.
+     *  @param force When true, bypasses the in-memory cache so the caller can pull a fresh batch
+     *  before the TTL expires (used by HomeActivity's timed refresh interval).
+     *  @author aaronhuang — 2026-12-05 修复：HomeActivity 定时刷新被 Shelf 层 TTL 挡住。 */
+    fun items(pkg: String, custom: Custom? = null, force: Boolean = false): List<Item> {
         if (pickShelf(pkg, custom, customOk = true) == ShelfPick.CUSTOM) {
             val url = custom!!.url.trim()
             val key = "custom\u0000$pkg\u0000$url"
-            readCache(key, pkg)?.let { return it }
+            if (!force) readCache(key, pkg)?.let { return it }
             val fetched = try {
                 fetchCustom(url)
             } catch (e: Exception) {
@@ -117,7 +120,7 @@ object Shelf {
         val src = sources[pkg] ?: return emptyList()
         // The media-session and Bolt sources are live: refetch on every focus so a track change
         // or a new random channel shows at once.
-        if (builtInPackages[pkg] in LIVE_KINDS)
+        if (builtInPackages[pkg] in LIVE_KINDS || force)
             return try { src.fetch() } catch (e: Exception) { Log.w("Shelf", "$pkg failed", e); emptyList() }
         readCache(pkg, pkg)?.let { return it }
         val list = try {

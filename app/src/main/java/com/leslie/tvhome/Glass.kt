@@ -33,9 +33,10 @@ object LiquidGlass {
      *  没有上限：数组只增不减，不同 size 各存一个 slot（实际 bake 尺寸集中在几个值）。
      */
     private val arrayPool = ThreadLocal<HashMap<Int, IntArray>>()
-    private fun pooled(size: Int): IntArray {
-        val pool = arrayPool.get() ?: HashMap<Int, IntArray>().also { arrayPool.set(it) }
-        return pool.getOrPut(size) { IntArray(size) }
+    private val blurPool = ThreadLocal<HashMap<Int, IntArray>>()
+    private fun pooled(size: Int, pool: ThreadLocal<HashMap<Int, IntArray>> = arrayPool): IntArray {
+        val map = pool.get() ?: HashMap<Int, IntArray>().also { pool.set(it) }
+        return map.getOrPut(size) { IntArray(size) }
     }
 
     /**
@@ -209,9 +210,11 @@ object LiquidGlass {
         px[y.toInt().coerceIn(0, h - 1) * w + x.toInt().coerceIn(0, w - 1)]
 
     /** Separable box blur in place; three channels, opaque output.
-     *  @author aaronhuang — 2026-11-15 性能优化：tmp 数组改 ThreadLocal pooled，避免每次 boxBlur 都 new IntArray。 */
+     *  @author aaronhuang — 2026-11-15 性能优化：tmp 数组改 ThreadLocal pooled，避免每次 boxBlur 都 new IntArray。
+     *  @author aaronhuang — 2026-11-16 修复：临时数组必须用独立池。此前与 bake 的 src 共用一个按尺寸索引的池，
+     *  同尺寸时 tmp 与 px 是同一个数组，原地模糊会读到已被覆盖的像素，模糊结果错误。 */
     fun boxBlur(px: IntArray, w: Int, h: Int, r: Int) {
-        val tmp = pooled(px.size)
+        val tmp = pooled(px.size, blurPool)
         pass(px, tmp, w, h, r, horizontal = true)
         pass(tmp, px, w, h, r, horizontal = false)
     }

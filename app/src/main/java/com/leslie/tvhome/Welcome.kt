@@ -150,6 +150,7 @@ internal class Welcome(
         }
         private val frame = RectF()
         private var laidOutFor = 0
+        private var laidOutHeight = 0
         private var baseline = 0f
 
         var sky: Bitmap? = null
@@ -162,6 +163,7 @@ internal class Welcome(
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
             laidOutFor = 0
+            laidOutHeight = 0
         }
 
         override fun onDraw(canvas: Canvas) {
@@ -173,7 +175,7 @@ internal class Welcome(
             // 开头约 1.3 秒淡入，之后保持到用户确认
             val alpha = (progress / .3f).coerceIn(0f, 1f)
             if (alpha <= 0f) return
-            if (laidOutFor != width) layOut()
+            if (laidOutFor != width || laidOutHeight != height) layOut()
             paint.alpha = (alpha * 255).toInt()
             canvas.drawText(WORDMARK, width * .5f, baseline, paint)
             paint.alpha = 255
@@ -181,6 +183,7 @@ internal class Welcome(
 
         private fun layOut() {
             laidOutFor = width
+            laidOutHeight = height
             paint.textSize = 100f
             val measured = paint.measureText(WORDMARK)
             if (measured <= 0f) return

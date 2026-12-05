@@ -1066,7 +1066,8 @@ class HomeActivity : Activity(), TileAdapter.Listener {
             shelfRetry = 0
         }
         net.execute {
-            val items = Shelf.items(pkg)
+            // @author aaronhuang — 2026-12-05 fresh=true 时穿透 Shelf 层缓存，确保 10 分钟定时刷新能拉到新数据。
+            val items = Shelf.items(pkg, force = fresh)
             // A library entry may carry no artwork at all (极空间 collections have none), so try the
             // next few until one decodes; a text-only card is still better than no shelf at all.
             val first = items.asSequence().take(4).mapNotNull { Shelf.image(this, it.image) }.firstOrNull()
@@ -1644,6 +1645,17 @@ class HomeActivity : Activity(), TileAdapter.Listener {
         if (repo.isOwn(app.pkg)) {
             showSheet(s.button(I18n.text(R.string.i18n_homeactivity_012)) {}, restoreFocusTo = pos)
             return
+        }
+        // The phone page opens on this app's row, so the picture uploaded there replaces its artwork.
+        s.button(I18n.text(R.string.icon_change)) {
+            startActivity(Intent(this, WallpaperActivity::class.java)
+                .putExtra(WallpaperActivity.EXTRA_TILE_ICON, app.pkg))
+            Toast.makeText(this, I18n.text(R.string.icon_scan_hint, app.label), Toast.LENGTH_LONG).show()
+        }
+        if (AppIcons.file(this, app.pkg) != null) s.button(I18n.text(R.string.icon_restore)) {
+            AppIcons.delete(this, app.pkg)
+            repo.invalidate(app.pkg)
+            reload(changed = app.pkg, forceFocus = true)
         }
         s.button(I18n.text(R.string.i18n_homeactivity_013)) {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.pkg}"))

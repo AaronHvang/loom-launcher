@@ -261,5 +261,5 @@
       nodes[j].setAttribute("placeholder", t(nodes[j].getAttribute("data-i18n-placeholder")));
     }
   }
-  global.TigrisPhoneI18n = {lang:lang, t:t, sourceLabel:sourceLabel, apply:apply};
+  global.LoomPhoneI18n = {lang:lang, t:t, sourceLabel:sourceLabel, apply:apply};
 })(window);

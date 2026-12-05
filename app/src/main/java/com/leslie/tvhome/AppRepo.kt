@@ -32,6 +32,8 @@ data class AppEntry(
     /** Set for a TV input pinned to the grid; then [pkg] is its [InputTile.key]. */
     val input: Input? = null,
     val folder: AppFolder? = null,
+    /** When the tile's own picture (if any) was last written; a change rebinds the tile. */
+    val iconStamp: Long = 0L,
 )
 
 /** A TV input (HDMI) pinned to the home grid from the Control Center's input list. */
@@ -113,9 +115,13 @@ class AppRepo(private val ctx: Context) {
             byPkg[InputTile.key(i)] = AppEntry(InputTile.key(i), i.name, ComponentName(ctx, HomeActivity::class.java), false, i)
         }
         val custom = prefs.customNames
+        // One directory listing beats a stat per app; the stamps make a new picture rebind its tile.
+        val iconStamps = File(ctx.filesDir, "app-icons").takeIf { it.isDirectory }
+            ?.listFiles()?.associate { it.name.removeSuffix(".png") to it.lastModified() }.orEmpty()
         return byPkg.values.map { e ->
             val name = custom[e.pkg]
-            if (name != null && name != e.label) e.copy(label = name) else e
+            val stamped = if (e.input == null) e.copy(iconStamp = iconStamps[AppIcons.safe(e.pkg)] ?: 0L) else e
+            if (name != null && name != stamped.label) stamped.copy(label = name) else stamped
         }.toList()
     }
 
@@ -171,15 +177,20 @@ class AppRepo(private val ctx: Context) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
     }
 
-    fun cachedTile(pkg: String): Bitmap? = tiles.get(tileKey(pkg))
+    /**
+     * @author aaronhuang — 2026-11-16 修复：缓存键直接用 [AppEntry.iconStamp]，
+     * 不再在 bind（主线程）里做一次文件 stat。
+     */
+    fun cachedTile(app: AppEntry): Bitmap? = tiles.get(tileKey(app))
 
-    /** The settings tile is keyed by its custom icon's date too, so a newly uploaded one shows up. */
-    private fun tileKey(pkg: String): String =
-        if (pkg == ctx.packageName) pkg + "@" + (SettingsActivity.customIcon(ctx)?.lastModified() ?: 0L) else pkg
+    /** Keyed by the picture's date too, so a newly uploaded one is never served from the old cache. */
+    private fun tileKey(app: AppEntry): String =
+        if (app.pkg == ctx.packageName) app.pkg + "@" + (SettingsActivity.customIcon(ctx)?.lastModified() ?: 0L)
+        else app.pkg + "@" + app.iconStamp
 
     /** Builds the tile bitmap; call off the main thread. */
     fun tile(app: AppEntry): Bitmap {
-        val key = tileKey(app.pkg)
+        val key = tileKey(app)
         tiles.get(key)?.let { return it }
         val bmp = Bitmap.createBitmap(TILE_W, TILE_H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -203,12 +214,14 @@ class AppRepo(private val ctx: Context) {
         val own = if (app.component.className == SettingsActivity::class.java.name)
             SettingsActivity.customIcon(ctx)?.let { SettingsActivity.decodeIcon(it, TILE_W) }?.let { BitmapDrawable(ctx.resources, it) }
         else null
-        val banner = AppIcons.file(ctx, app.pkg)?.let { SettingsActivity.decodeIcon(it, TILE_W) }
-            ?.let { BitmapDrawable(ctx.resources, it) } ?: own ?: try {
+        val picked = AppIcons.file(ctx, app.pkg)?.let { SettingsActivity.decodeIcon(it, TILE_W) }
+            ?.let { BitmapDrawable(ctx.resources, it) }
+        val banner = picked ?: own ?: try {
             pm.getActivityInfo(app.component, 0).loadBanner(pm)
                 ?: pm.getApplicationInfo(app.pkg, 0).loadBanner(pm)
         } catch (e: Exception) { null }
-        if (banner != null && (own != null ||
+        // A picture the user picked is always honoured, even when it is smaller than a TV banner.
+        if (banner != null && (own != null || picked != null ||
                 AppTileArtwork.usableBanner(banner.intrinsicWidth, banner.intrinsicHeight))) {
             drawBannerTile(c, banner)
         } else {
@@ -220,7 +233,10 @@ class AppRepo(private val ctx: Context) {
     }
 
     /** Drops the cached tile of [pkg] (it was updated or removed), or of every app. */
-    fun invalidate(pkg: String? = null) { if (pkg == null) tiles.evictAll() else tiles.remove(tileKey(pkg)) }
+    fun invalidate(pkg: String? = null) {
+        if (pkg == null) { tiles.evictAll(); return }
+        tiles.snapshot().keys.filter { it.startsWith("$pkg@") }.forEach { tiles.remove(it) }
+    }
 
     /**
      * Keep actual TV artwork intact. Well-proportioned banners can fill the 16:9 card;

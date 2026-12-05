@@ -230,7 +230,7 @@ class TileAdapter(
         val same = cell.tag == app.pkg
         cell.tag = app.pkg
         cell.setJiggle(app.pkg == movingPkg)
-        val cached = repo.cachedTile(app.pkg)
+        val cached = repo.cachedTile(app)
         if (cached != null) {
             cell.image.setImageBitmap(cached)
         } else {

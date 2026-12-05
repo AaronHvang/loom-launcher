@@ -131,7 +131,15 @@ class WallpaperActivity : Activity() {
         stopLater.removeCallbacks(stop)
         address.text = I18n.text(R.string.i18n_wallpaperactivity_005)
         io.execute {
-            val url = PhoneServer.start(this)?.let { if (intent.getBooleanExtra("upload_avatar", false)) it + "#avatar" else it }
+            // 长按某个 App 的「更换图标」把手机页直接带到那一行；没有指定包名时照旧停在顶部。
+            val tile = intent.getStringExtra(EXTRA_TILE_ICON)
+            val url = PhoneServer.start(this)?.let {
+                when {
+                    tile != null -> it + "?focus=" + android.net.Uri.encode(tile) + "#apps"
+                    intent.getBooleanExtra("upload_avatar", false) -> it + "#avatar"
+                    else -> it
+                }
+            }
             val bmp = url?.let { PhoneServer.qr(it) }
             main.post {
                 address.text = url ?: I18n.text(R.string.i18n_wallpaperactivity_006)
@@ -212,6 +220,8 @@ class WallpaperActivity : Activity() {
     }
 
     companion object {
+        /** Package whose tile icon the phone page should open on, set by the long-press menu. */
+        const val EXTRA_TILE_ICON = "upload_tile_icon"
         private val stopLater = Handler(Looper.getMainLooper())
         private var stopGeneration = 0
         private val stop: Runnable = object : Runnable {
