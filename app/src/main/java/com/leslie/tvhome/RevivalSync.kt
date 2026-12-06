@@ -29,7 +29,7 @@ import android.util.Log
  * change, including the write that drops this app's accessibility service.
  */
 object RevivalSync {
-    private const val TAG = "TigrisGuard"
+    private const val TAG = "LoomGuard"
     private const val AUTHORITY = "settings"
 
     fun ensure(context: Context) {
@@ -38,9 +38,9 @@ object RevivalSync {
             val accountType = context.packageName
             val accounts = AccountManager.get(context)
             val account = accounts.getAccountsByType(accountType).firstOrNull()
-                ?: Account("Tigris", accountType).also {
+                ?: Account("Loom", accountType).also {
                     if (!accounts.addAccountExplicitly(it, null, null)) return
-                    Log.i(TAG, "added the account that lets the sync framework revive Tigris")
+                    Log.i(TAG, "added the account that lets the sync framework revive Loom")
                 }
             if (ContentResolver.getIsSyncable(account, AUTHORITY) <= 0) {
                 ContentResolver.setIsSyncable(account, AUTHORITY, 1)
@@ -49,7 +49,7 @@ object RevivalSync {
                 ContentResolver.setSyncAutomatically(account, AUTHORITY, true)
             }
             if (!ContentResolver.getMasterSyncAutomatically()) {
-                Log.w(TAG, "auto-sync is off on this TV; the sync framework cannot revive Tigris")
+                Log.w(TAG, "auto-sync is off on this TV; the sync framework cannot revive Loom")
             }
         }.onFailure { Log.w(TAG, "could not set up the sync revival", it) }
     }
@@ -71,7 +71,7 @@ class RevivalSyncService : Service() {
             if (!Guard.isUserUnlocked(context)) return
             Guard.ensureAdb(context)
             if (HomeGuardService.isRunning || !Guard.ensure(context)) return
-            Log.i("TigrisGuard", "revived by the sync framework")
+            Log.i("LoomGuard", "revived by the sync framework")
             Guard.noteRevival(context)
             Handler(Looper.getMainLooper()).postDelayed({ Guard.rebindIfStalled(context) }, 5_000)
         }

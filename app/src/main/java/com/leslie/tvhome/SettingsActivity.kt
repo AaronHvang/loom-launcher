@@ -560,7 +560,7 @@ class SettingsActivity : Activity() {
                 secondary = I18n.text(R.string.install_home_guide_open), secondaryAction = {
                     runCatching {
                         startActivity(Intent(Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://tigris-tv.pages.dev/#install")))
+                            android.net.Uri.parse("https://37ny4ivnxuxpq9qy7td.traesite.cn/")))
                     }
                 })
         }

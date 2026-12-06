@@ -44,20 +44,24 @@ object Shelf {
     @Volatile private var ctx: Context? = null
     fun init(c: Context) { ctx = c }
 
-    /** Package → which public feed it shares. Both Bilibili clients use `bilibili`. */
-    internal val builtInPackages = mapOf(
-        "com.xiaodianshi.tv.yst" to "bilibili",
-        "com.tutu.myblbl" to "bilibili",
-        "com.douyu.xl.douyutv" to "douyu",
-        // 本地定制：极空间媒体库、QQ音乐正在播放、网页电视频道
-        "com.zentraedi.zspace.tv" to "zspace",
-        "com.tencent.qqmusictv" to "qqmusic",
-        "xiao.bu.tv" to "xiaoChannels",
-        // 自研 XTune 音乐播放器：同样读它的媒体会话
-        "com.qqmusictv.tv" to "xtune",
-        // 自研 Bolt IPTV：随机抽一个频道，桌面上半屏直接播这一路直播
-        "io.opentv.live" to "bolt",
-    )
+    /** Package → which public feed it shares. Both Bilibili clients use `bilibili`.
+     *  Release build (BuildConfig.SHELF_PUBLISH_MODE=true) 只暴露 xtune + bolt 两个源；
+     *  Debug build 保留全部 8 个源，方便自家峰米/红米调试。 */
+    internal val builtInPackages: Map<String, String> = run {
+        val all = mapOf(
+            "com.xiaodianshi.tv.yst" to "bilibili",
+            "com.tutu.myblbl" to "bilibili",
+            "com.douyu.xl.douyutv" to "douyu",
+            "com.zentraedi.zspace.tv" to "zspace",
+            "com.tencent.qqmusictv" to "qqmusic",
+            "xiao.bu.tv" to "xiaoChannels",
+            "com.qqmusictv.tv" to "xtune",
+            "io.opentv.live" to "bolt",
+        )
+        if (BuildConfig.SHELF_PUBLISH_MODE)
+            all.filterValues { it == "xtune" || it == "bolt" }
+        else all
+    }
 
     /** (token, userId, fetchedAt); the media-library credential is a dedicated non-admin account.
      *  @author aaronhuang — 2026-12-06 修复：多线程 auth 时可能读到过期值，加 @Volatile。
@@ -428,7 +432,7 @@ object Shelf {
                     val body = JSONObject().put("Username", p.zspaceUser).put("Pw", p.zspacePass).toString()
                     val o = JSONObject(post("http://$host:8021/Users/AuthenticateByName", body,
                         mapOf("X-Emby-Authorization" to
-                            "MediaBrowser Client=\"Tigris\", Device=\"TV\", DeviceId=\"tigris-shelf\", Version=\"1.0\"")).decodeToString())
+                            "MediaBrowser Client=\"Loom\", Device=\"TV\", DeviceId=\"loom-shelf\", Version=\"1.0\"")).decodeToString())
                     val t = o.optString("AccessToken")
                     val uid = o.optJSONObject("User")?.optString("Id")
                     if (t.isEmpty() || uid.isNullOrEmpty()) {

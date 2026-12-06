@@ -30,7 +30,7 @@ import android.util.Log
  * keeps working when the guard cannot.
  */
 object HomeWatchdog {
-    private const val TAG = "TigrisGuard"
+    private const val TAG = "LoomGuard"
     private const val POLL_MS = 1_500L
     private const val HOME_REFRESH_MS = 60_000L
     private const val FRONT_LOOKBACK_MS = 60_000L
@@ -93,7 +93,7 @@ object HomeWatchdog {
             val now = SystemClock.uptimeMillis()
             if (now - lastBringAt < BRING_BACK_GAP_MS) return
             lastBringAt = now
-            Log.i(TAG, "stock home $pkg/$cls in front without the guard; bringing Tigris back")
+            Log.i(TAG, "stock home $pkg/$cls in front without the guard; bringing Loom back")
             runCatching { ctx.startActivity(HomeActivity.bringBack(ctx)) }
                 .onFailure { Log.w(TAG, "could not bring the home screen back", it) }
         }

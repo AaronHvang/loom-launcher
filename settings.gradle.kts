@@ -17,5 +17,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Tigris"
+rootProject.name = "LoomLauncher"
 include(":app")

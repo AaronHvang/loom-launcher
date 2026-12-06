@@ -83,7 +83,7 @@ class HomeGuardService : AccessibilityService() {
             val now = SystemClock.elapsedRealtime()
             takeoverPolicy.observe(HomeTakeoverPolicy.Window.STOCK_HOME, now - HomeTakeoverPolicy.SETTLE_MS)
             if (!requestTakeover(now, HomeTakeoverPolicy.Kind.AUTOMATIC)) return
-            Log.i(TAG, "stock launcher $pkg in front by usage stats; bringing Tigris back")
+            Log.i(TAG, "stock launcher $pkg in front by usage stats; bringing Loom back")
             goHome()
         }
     }
@@ -227,7 +227,7 @@ class HomeGuardService : AccessibilityService() {
             scheduleAutomatic(
                 when {
                     revived -> "re-enabled after being switched off"
-                    diedInFront -> "back after Tigris died in front"
+                    diedInFront -> "back after Loom died in front"
                     else -> "bound shortly after boot"
                 },
             )
@@ -291,7 +291,7 @@ class HomeGuardService : AccessibilityService() {
                 // reads as a dead Home button. Only when the screen was reached from another app,
                 // never while the viewer is walking through settings from our own UI.
                 if (!stockHome && !allowed && before != null && before != packageName && before != pkg) {
-                    Log.i(TAG, "Home landed on $pkg/$cls instead of the desktop; bringing Tigris back")
+                    Log.i(TAG, "Home landed on $pkg/$cls instead of the desktop; bringing Loom back")
                     takeUserHome("settings page")
                 }
                 return
@@ -309,7 +309,7 @@ class HomeGuardService : AccessibilityService() {
                 return
             }
             if (!requestTakeover(now, HomeTakeoverPolicy.Kind.WINDOW)) return
-            Log.i(TAG, "stock home $pkg came to the front; bringing Tigris back")
+            Log.i(TAG, "stock home $pkg came to the front; bringing Loom back")
             goHome()
             return
         }
@@ -339,7 +339,7 @@ class HomeGuardService : AccessibilityService() {
         if (classifyOnTakeover) classifyFront(reason)
         val kind = if (reason == "stock HOME window") HomeTakeoverPolicy.Kind.WINDOW else HomeTakeoverPolicy.Kind.AUTOMATIC
         if (!requestTakeover(SystemClock.elapsedRealtime(), kind)) return
-        Log.i(TAG, "$reason: stock HOME still in front; bringing Tigris back")
+        Log.i(TAG, "$reason: stock HOME still in front; bringing Loom back")
         goHome()
     }
 
@@ -358,7 +358,7 @@ class HomeGuardService : AccessibilityService() {
             else -> seen
         }
         if (front == null && Guard.revivedOften(this)) {
-            Log.i(TAG, "$reason, but Tigris keeps being stopped and the front is unknown; leaving it")
+            Log.i(TAG, "$reason, but Loom keeps being stopped and the front is unknown; leaving it")
             takeoverPolicy.observe(HomeTakeoverPolicy.Window.UNKNOWN, now)
             return
         }
@@ -382,7 +382,7 @@ class HomeGuardService : AccessibilityService() {
         if (window.first != packageName || homeResumed || !Guard.usageStatsAllowed(this)) return null
         val front = frontByUsage() ?: return null
         if (front.second !in stockHomes[front.first].orEmpty()) return null
-        Log.i(TAG, "Tigris is not resumed and usage stats say ${front.first} is in front")
+        Log.i(TAG, "Loom is not resumed and usage stats say ${front.first} is in front")
         return front
     }
 
@@ -404,7 +404,7 @@ class HomeGuardService : AccessibilityService() {
             )
         ) return
         allowStockUntil = 0L
-        Log.i(TAG, "$reason; bringing Tigris back")
+        Log.i(TAG, "$reason; bringing Loom back")
         goHome()
     }
 
@@ -548,7 +548,7 @@ class HomeGuardService : AccessibilityService() {
     }
 
     companion object {
-        private const val TAG = "TigrisGuard"
+        private const val TAG = "LoomGuard"
         private const val DEAF_AFTER_MS = 20_000L
         private const val FRONT_AFTER_HOME_MS = 1_500L
         private const val DEAF_LOOK_MS = 150L
@@ -589,7 +589,7 @@ class HomeGuardService : AccessibilityService() {
             service.filterKeys(false)
             if (service.backOnPause && SystemClock.uptimeMillis() - service.homeInTigrisAt < HOME_PAUSE_MS) {
                 service.homeInTigrisAt = Long.MIN_VALUE / 2
-                Log.i(TAG, "Tigris paused for Home; bringing it back before the stock launcher shows")
+                Log.i(TAG, "Loom paused for Home; bringing it back before the stock launcher shows")
                 service.takeUserHome("pause")
                 return true
             }

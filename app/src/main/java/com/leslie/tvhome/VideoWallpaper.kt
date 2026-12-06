@@ -60,7 +60,7 @@ internal class VideoWallpaper(
         }
     }
     private val main = Handler(Looper.getMainLooper())
-    private val copyThread = HandlerThread("TigrisVideoGlassCopy").apply { start() }
+    private val copyThread = HandlerThread("LoomVideoGlassCopy").apply { start() }
     private val copyHandler = Handler(copyThread.looper)
     private var player: ExoPlayer? = null
     private var key: String? = null

@@ -38,8 +38,8 @@ object LocalAdb {
 
     /** Only this explicit user action reports a failed connection as a lost current authorization. */
     internal fun authorize(ctx: Context): AdbAuthorization {
-        val result = execute(ctx, "echo tigris-adb-ready", 60_000)
-        val good = result.response?.let { it.exitCode == 0 && it.output.trim() == "tigris-adb-ready" } == true
+        val result = execute(ctx, "echo loom-adb-ready", 60_000)
+        val good = result.response?.let { it.exitCode == 0 && it.output.trim() == "loom-adb-ready" } == true
         Prefs(ctx).adbAuthorized = good
         return AdbAuthorization(if (good) null else result.failure ?: AdbFailure.SHELL)
     }
@@ -72,7 +72,7 @@ object LocalAdb {
             val dump = connection.shell("dumpsys power").allOutput
             val interactive = ctx.getSystemService(android.os.PowerManager::class.java).isInteractive
             val decision = PowerButtonShutdownPolicy.decide(dump, android.os.SystemClock.uptimeMillis(), interactive)
-            Log.i("TigrisPower", "screen-off shutdown=${decision.shutdown}: ${decision.reason}")
+            Log.i("LoomPower", "screen-off shutdown=${decision.shutdown}: ${decision.reason}")
             decision.shutdown && stillCurrent() &&
                 !ctx.getSystemService(android.os.PowerManager::class.java).isInteractive
         }
@@ -123,7 +123,7 @@ object Cleaner {
                 .filter { it.startsWith("package:") }.map { it.removePrefix("package:").trim() }.toList(), keep)
             viaAdb = true
             for (pkg in targets) {
-                val marker = "TIGRIS_STOP_OK"
+                val marker = "LOOM_STOP_OK"
                 val out = LocalAdb.shell(ctx, "am force-stop $pkg && echo $marker", 4000)
                 if (CleanupPolicy.succeeded(out, marker)) stopped++ else failed++
             }

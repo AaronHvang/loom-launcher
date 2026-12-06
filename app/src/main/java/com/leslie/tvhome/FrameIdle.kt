@@ -35,7 +35,7 @@ package com.leslie.tvhome
  *   timeout can let Android sleep; DreamService.wakeUp() does not keep the device awake.
  */
 internal object FrameIdlePolicy {
-    const val TAG = "TigrisFrame"
+    const val TAG = "LoomFrame"
     const val VENDOR_LEAD_MS = 15_000L
     const val SCREEN_OFF_LEAD_MS = 30_000L
     const val MIN_SAFE_DELAY_MS = 1_000L
@@ -182,7 +182,7 @@ internal object FrameIdlePolicy {
         if (media.ownPlayback) return null
         val ago = media.ownPlaybackStoppedAgoMs
         if (ago != null && ago in 0..OWN_AUDIO_GRACE_MS) return null
-        return "AudioManager.isMusicActive is true and it is not Tigris playback"
+        return "AudioManager.isMusicActive is true and it is not Loom playback"
     }
 
     fun suppression(
@@ -202,7 +202,7 @@ internal object FrameIdlePolicy {
     fun dreamDecision(coversTigrisUi: Boolean, media: Media): DreamDecision {
         // Playback and casting always win over the screensaver, regardless of foreground UI.
         mediaBlockReason(media)?.let { return DreamDecision(false, it) }
-        if (coversTigrisUi) return DreamDecision(true, "system requested the screensaver over idle Tigris UI")
+        if (coversTigrisUi) return DreamDecision(true, "system requested the screensaver over idle Loom UI")
         if (media.pausedForegroundVideo) return DreamDecision(true, "system idle and foreground video is explicitly paused")
         return DreamDecision(false, "foreign foreground has no verified paused media state")
     }

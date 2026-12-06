@@ -285,7 +285,7 @@ class Wallpapers(private val ctx: Context, private val source: String = BING) {
             c.connectTimeout = 8000
             c.readTimeout = 15000
             c.instanceFollowRedirects = false
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) Tigris")
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) Loom")
             try {
                 val code = c.responseCode
                 if (code in 300..399) {
@@ -396,7 +396,7 @@ class Wallpapers(private val ctx: Context, private val source: String = BING) {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 8000
         c.readTimeout = 15000
-        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) Tigris")
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) Loom")
         return c.inputStream.use { it.readBytes() }
     }
 

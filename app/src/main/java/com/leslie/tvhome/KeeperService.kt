@@ -239,7 +239,7 @@ class BootReceiver : BroadcastReceiver() {
         if (action != Intent.ACTION_BOOT_COMPLETED &&
             action != Intent.ACTION_LOCKED_BOOT_COMPLETED &&
             action != Intent.ACTION_MY_PACKAGE_REPLACED) return
-        Log.i("TigrisBoot", "onReceive: action=$action")
+        Log.i("LoomBoot", "onReceive: action=$action")
 
         // Boot completed + unlocked: bring the keeper and the guard up, and let the guard decide
         // whether to take Home (it looks at what is in front first, so HDMI-CEC is left alone).
@@ -258,8 +258,8 @@ class BootReceiver : BroadcastReceiver() {
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "")
                 Settings.Secure.putString(resolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, me)
                 Settings.Secure.putInt(resolver, Settings.Secure.ACCESSIBILITY_ENABLED, 1)
-                Log.i("TigrisGuard", "touched accessibility list after boot")
-            }.onFailure { Log.w("TigrisBoot", "touch failed", it) }
+                Log.i("LoomGuard", "touched accessibility list after boot")
+            }.onFailure { Log.w("LoomBoot", "touch failed", it) }
             Guard.ensure(c)
             if (action == Intent.ACTION_BOOT_COMPLETED) HomeGuardService.onBootCompleted()
         }

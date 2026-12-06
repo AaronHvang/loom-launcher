@@ -10,8 +10,8 @@ android {
         applicationId = "com.leslie.tvhome"
         minSdk = 28
         targetSdk = 31
-        versionCode = 30
-        versionName = "3.0.00"
+        versionCode = 10
+        versionName = "1.0.0"
     }
 
     // standard declares itself a home screen. guard does not: TCL's package verifier refuses any
@@ -22,6 +22,8 @@ android {
         create("standard") { dimension = "home" }
         create("guard") { dimension = "home" }
     }
+
+    buildFeatures.buildConfig = true
 
     signingConfigs {
         if (System.getenv("TIGRIS_KEYSTORE") != null) {
@@ -39,6 +41,12 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("stable") ?: signingConfigs.getByName("debug")
+            // 对外发布的 release APK 只暴露 XTune + Bolt IPTV 两个 Top Shelf 源。
+            // 自家调试用 debug build 保留全部 8 个源。
+            buildConfigField("boolean", "SHELF_PUBLISH_MODE", "true")
+        }
+        debug {
+            buildConfigField("boolean", "SHELF_PUBLISH_MODE", "false")
         }
     }
 

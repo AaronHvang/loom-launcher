@@ -72,7 +72,7 @@ internal object BootIntroGate {
 
 /** Logcat tag for wake and boot-animation timing. Filter with `adb logcat -s TigrisBoot`. */
 internal object BootLog {
-    const val TAG = "TigrisBoot"
+    const val TAG = "LoomBoot"
 
     fun i(message: String) {
         Log.i(TAG, "$message t=${SystemClock.elapsedRealtime()}")

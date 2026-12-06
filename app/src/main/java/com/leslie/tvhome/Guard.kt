@@ -48,7 +48,7 @@ import com.leslie.tvhome.tv.XiaomiAdapter
  * Android TV) it is not needed.
  */
 object Guard {
-    private const val TAG = "TigrisGuard"
+    private const val TAG = "LoomGuard"
     private var recovery: ServiceRecovery? = null
 
     /** elapsedRealtime of the last time the guard had to be switched back on. */
@@ -325,7 +325,7 @@ object Guard {
  */
 class RevivalListener : NotificationListenerService() {
     override fun onListenerConnected() {
-        Log.i("TigrisGuard", "revived by the notification listener binding")
+        Log.i("LoomGuard", "revived by the notification listener binding")
         val broughtBack = Guard.ensure(this)
         if (broughtBack) Guard.noteRevival(this)
         // Also watch the front by usage stats: on this firmware the accessibility binding can die
