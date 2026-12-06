@@ -1,6 +1,9 @@
 MIT License
 
-Copyright (c) 2026 lesnolie
+Copyright (c) 2026 lesnolie (Tigris — original project)
+Copyright (c) 2026 pengchujin (Aerial — portions adapted, MIT)
+Copyright (c) 2026 luckfunc (open-tv — portions adapted, MIT)
+Copyright (c) 2026 aaronhuang (Loom Launcher fork — Formovie FMProjA2 patches, HomeWatchdog, and three-product integrations)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +22,30 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+## Commercial Licensing
+
+This project is released under the MIT License for personal, educational,
+and open-source use. Commercial integration, OEM preloading, white-label
+distribution, or enterprise bundling that requires a formal partnership
+with the Loom Launcher maintainers should contact:
+
+    huang_aaron@foxmail.com
+
+Specifically, the following capabilities are the subject of active
+commercial partnerships and formal integration agreements:
+
+- **Three-product adaptive Top Shelf** (极空间 / XTune / Bolt IPTV live
+  content integration, MediaSession bridge, and shelf switching protocol).
+- **Formovie FMProjA2 (Amlogic tl1, Android 9)** real-device certification
+  including HomeWatchdog, bootRevive, and rebind mechanisms.
+- **HomeGuardService extended rebind policy** (Guard.kt rebind +
+  ENABLED_ACCESSIBILITY_SERVICES bounce).
+
+For standard MIT-licensed commercial use (forking, reselling modified
+versions, bundling as-is), no separate agreement is required — the MIT
+License already covers these rights. The commercial licensing contact is
+for partnership-level integrations that require dedicated engineering
+support, API access to partner services, or co-marketing arrangements.
